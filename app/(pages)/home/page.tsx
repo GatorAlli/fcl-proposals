@@ -33,14 +33,16 @@ export default async function Home() {
   const role = profile?.status ?? "";
 
   return (
-    <div className={`flex min-h-screen flex-col bg-muted ${manrope.className}`}>
+    <div
+      className={`flex h-dvh min-h-0 flex-col overflow-hidden bg-muted [&>nav]:shrink-0 ${manrope.className}`}
+    >
       {/* Navbar */}
       <Navbar />
 
       {/* Content  */}
-      <div className="mx-auto w-full max-w-[1600px] flex-1 px-6 pt-4 pb-6 md:px-10 md:pb-10">
+      <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col px-6 pt-4 pb-6 md:px-10 md:pb-10">
         {/* header */}
-        <div className="mb-4 flex flex-col items-start gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="mb-4 flex shrink-0 flex-col items-start gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="text-left text-[18px] font-normal tracking-wide text-black uppercase">
               HELLO{" "}

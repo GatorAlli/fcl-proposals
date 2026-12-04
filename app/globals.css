@@ -128,25 +128,25 @@
   }
 }
 
-/* Keep the Summary scrollbar visible on browsers with auto-hiding scrollbars. */
-.summary-table-scroll::-webkit-scrollbar {
+/* Keep the Home and Summary table scrollbars visible on browsers with auto-hiding (overlay) scrollbars. */
+.table-scroll::-webkit-scrollbar {
   width: 12px;
   height: 12px;
 }
 
-.summary-table-scroll::-webkit-scrollbar-track,
-.summary-table-scroll::-webkit-scrollbar-corner {
+.table-scroll::-webkit-scrollbar-track,
+.table-scroll::-webkit-scrollbar-corner {
   background: var(--muted);
 }
 
-.summary-table-scroll::-webkit-scrollbar-thumb {
+.table-scroll::-webkit-scrollbar-thumb {
   background: var(--muted-foreground);
   border: 3px solid var(--muted);
   border-radius: var(--radius-lg);
 }
 
 @supports not selector(::-webkit-scrollbar) {
-  .summary-table-scroll {
+  .table-scroll {
     scrollbar-color: var(--muted-foreground) var(--muted);
   }
 }

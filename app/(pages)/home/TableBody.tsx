@@ -94,12 +94,19 @@ export default function TableBody({
   // Render the filtered proposals, access controls and year selector.
   return (
     <>
-      <div className="flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
-        <div className="w-full overflow-x-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm">
+        <div className="h-1.5 w-full shrink-0 bg-primary" />
+        <div
+          className="table-scroll min-h-0 w-full flex-1 overflow-auto focus-visible:outline-2 focus-visible:outline-ring"
+          role="region"
+          aria-label="Proposals table"
+          tabIndex={0}
+        >
           <table className="w-full border-collapse text-left">
-            <thead>
+            <thead className="bg-white">
               <tr>
                 <th className={headerStyling}>SL</th>
+                <th className={clsx(headerStyling, "w-px")}>OPEN PROPOSAL</th>
                 <th className={headerStyling}>CREATED BY</th>
                 <th className={headerStyling}>REFERENCE NO.</th>
                 <th className={headerStyling}>DATE CREATED</th>
@@ -109,13 +116,20 @@ export default function TableBody({
                 <th className={headerStyling}>STATUS</th>
                 <th className={headerStyling}>VALUE (BDT)</th>
                 {isAdmin && <th className={headerStyling}>REVOKE ACCESS</th>}
-                <th className={headerStyling}></th>
               </tr>
             </thead>
             <tbody className="bg-white">
               {visibleProposals.map((e, key) => (
                 <tr className="group hover:bg-gray-50" key={e.sl}>
                   <td className={cellStyling}>{key + 1}</td>
+                  <td className={cellStyling}>
+                    <Link
+                      href={`/proposal_form/${e.sl}`}
+                      className="inline-block rounded-lg bg-primary px-6 py-2 text-[13px] font-bold tracking-wide text-white uppercase transition-colors hover:bg-primary/90"
+                    >
+                      VIEW
+                    </Link>
+                  </td>
                   <td className={cellStyling}>
                     <span className="font-extrabold text-black">
                       {e.createdBy}
@@ -152,14 +166,6 @@ export default function TableBody({
                       />
                     </td>
                   )}
-                  <td className={`${cellStyling} pr-6 text-left`}>
-                    <Link
-                      href={`/proposal_form/${e.sl}`}
-                      className="inline-block rounded-lg bg-primary px-6 py-2 text-[13px] font-bold tracking-wide text-white uppercase transition-colors hover:bg-primary/90"
-                    >
-                      VIEW
-                    </Link>
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -191,7 +197,10 @@ export default function TableBody({
         )}
       </div>
       {accessMessage && (
-        <p role={accessError ? "alert" : "status"} className="pt-3 text-sm">
+        <p
+          role={accessError ? "alert" : "status"}
+          className="shrink-0 pt-3 text-sm"
+        >
           {accessMessage}
         </p>
       )}

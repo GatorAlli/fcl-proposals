@@ -106,51 +106,49 @@ export default function TableBody({
           className="shrink-0"
         />
       </div>
-      <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm">
         <div className="h-1.5 w-full shrink-0 bg-primary" />
-        <div>
-          <div
-            className="summary-table-scroll min-h-0 w-full overflow-x-scroll overflow-y-auto focus-visible:outline-2 focus-visible:outline-ring"
-            role="region"
-            aria-label="Proposal summary table"
-            tabIndex={0}
-          >
-            <table className="w-full border-collapse text-left">
-              <thead className="bg-white">
-                <tr>
-                  <th className={headerStyling}>SL</th>
+        <div
+          className="table-scroll min-h-0 w-full flex-1 overflow-auto focus-visible:outline-2 focus-visible:outline-ring"
+          role="region"
+          aria-label="Proposal summary table"
+          tabIndex={0}
+        >
+          <table className="w-full border-collapse text-left">
+            <thead className="bg-white">
+              <tr>
+                <th className={headerStyling}>SL</th>
+                {columns.map((column) => (
+                  <th className={headerStyling} key={column.heading}>
+                    {column.heading}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="bg-white">
+              {visibleProposals.map((proposal, index) => (
+                <tr className="group hover:bg-gray-50" key={proposal.sl}>
+                  <td className={cellStyling}>{index + 1}</td>
                   {columns.map((column) => (
-                    <th className={headerStyling} key={column.heading}>
-                      {column.heading}
-                    </th>
+                    <td
+                      key={column.heading}
+                      className={clsx(
+                        cellStyling,
+                        column.numeric && "tabular-nums",
+                      )}
+                    >
+                      {column.cell(proposal)}
+                    </td>
                   ))}
                 </tr>
-              </thead>
-              <tbody className="bg-white">
-                {visibleProposals.map((proposal, index) => (
-                  <tr className="group hover:bg-gray-50" key={proposal.sl}>
-                    <td className={cellStyling}>{index + 1}</td>
-                    {columns.map((column) => (
-                      <td
-                        key={column.heading}
-                        className={clsx(
-                          cellStyling,
-                          column.numeric && "tabular-nums",
-                        )}
-                      >
-                        {column.cell(proposal)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {visibleProposals.length === 0 && (
-              <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                No proposals for this year yet.
-              </p>
-            )}
-          </div>
+              ))}
+            </tbody>
+          </table>
+          {visibleProposals.length === 0 && (
+            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+              No proposals for this year yet.
+            </p>
+          )}
         </div>
       </div>
       <div className="flex min-w-0 shrink-0 items-center gap-4 pt-4">
