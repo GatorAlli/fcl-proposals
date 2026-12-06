@@ -66,10 +66,6 @@ const columns: {
     numeric: true,
   },
   { heading: "PROPOSAL NOTES", cell: (p) => p.proposalNotes },
-  { heading: "USD TO BDT", cell: (p) => p.usdToBdtRate, numeric: true },
-  { heading: "SGD TO BDT", cell: (p) => p.sgdToBdtRate, numeric: true },
-  { heading: "EURO TO BDT", cell: (p) => p.eurToBdtRate, numeric: true },
-  { heading: "GBP TO BDT", cell: (p) => p.gbpToBdtRate, numeric: true },
 ];
 
 export default function TableBody({
