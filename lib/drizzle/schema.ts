@@ -127,6 +127,7 @@ export const proposalDocuments = p.pgTable.withRLS(
 
 export type Proposal = typeof proposals.$inferSelect;
 export type NewProposal = typeof proposals.$inferInsert;
+export type ProposalValue = typeof proposalValues.$inferSelect;
 export type ProposalValueLine = Pick<
   typeof proposalValues.$inferSelect,
   "description" | "amountOriginal" | "currency"

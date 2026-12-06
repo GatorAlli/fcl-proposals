@@ -3,6 +3,7 @@
 import { formatMoney } from "@/lib/format-money";
 import type { Proposal } from "@/lib/drizzle/schema";
 import { clsx } from "clsx";
+import { cn } from "@/lib/utils";
 import { ArrowUpRight } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -12,17 +13,24 @@ import {
   proposalsInYear,
   selectableYears,
   statusTotals,
+  summaryCurrencyColumns,
+  type CurrencyTotals,
 } from "@/lib/drizzle/proposal-summary";
+
+type SummaryProposal = Proposal & { currencyTotals: CurrencyTotals };
 import {
   formatProposalDate,
   formatProposalEditDate,
 } from "@/lib/drizzle/proposal-date";
 
-const columns: {
+type Column = {
   heading: string;
-  cell: (proposal: Proposal) => ReactNode;
+  cell: (proposal: SummaryProposal) => ReactNode;
   numeric?: boolean;
-}[] = [
+};
+
+// Columns before the grouped VALUE header.
+const leadingColumns: Column[] = [
   { heading: "CREATED BY", cell: (p) => <strong>{p.createdBy}</strong> },
   {
     heading: "REFERENCE NO.",
@@ -45,14 +53,19 @@ const columns: {
   { heading: "END USER", cell: (p) => p.endUser },
   { heading: "CONSULTANT", cell: (p) => p.consultant },
   { heading: "SYSTEM", cell: (p) => p.system },
+];
+
+// One sub-column per currency under VALUE: the sum of that currency's lines.
+const currencyColumns = summaryCurrencyColumns.map(({ currency, label }) => ({
+  currency,
+  heading: label,
+  cell: (p: SummaryProposal) => formatMoney(p.currencyTotals[currency]),
+  numeric: true,
+}));
+
+const trailingColumns: Column[] = [
   {
-    heading: "VALUE",
-    cell: (p) => formatMoney(p.valueOriginal),
-    numeric: true,
-  },
-  { heading: "CURRENCY", cell: (p) => p.valueCurrency },
-  {
-    heading: "VALUE (BDT)",
+    heading: "TOTAL (BDT)",
     cell: (p) => formatMoney(p.valueBdt),
     numeric: true,
   },
@@ -105,7 +118,7 @@ export default function TableBody({
   currentYear,
   heading,
 }: {
-  proposals: Proposal[];
+  proposals: SummaryProposal[];
   currentYear: number;
   heading: ReactNode;
 }) {
@@ -115,6 +128,12 @@ export default function TableBody({
   const noteDialog = useRef<HTMLDialogElement>(null);
   const visibleProposals = proposalsInYear(proposals, selectedYear);
   const totals = statusTotals(visibleProposals);
+  // Show only currencies used by at least one visible proposal.
+  const valueColumns: Column[] = currencyColumns.filter(({ currency }) =>
+    visibleProposals.some((p) => p.currencyTotals[currency] !== undefined),
+  );
+  const bodyColumns = [...leadingColumns, ...valueColumns, ...trailingColumns];
+  const headerRows = valueColumns.length > 0 ? 2 : 1;
 
   function openNote(note: string) {
     setActiveNote(note);
@@ -122,10 +141,10 @@ export default function TableBody({
   }
 
   const headerStyling = clsx(
-    "px-4 py-4 text-left text-[13px] font-bold text-black uppercase whitespace-nowrap bg-white border-b border-r border-gray-200 sticky top-0 z-10",
+    "px-4 py-2 text-left text-[13px] font-bold text-black uppercase whitespace-nowrap bg-white border-b border-r border-gray-200",
   );
   const cellStyling = clsx(
-    "px-4 py-3 text-sm text-black whitespace-nowrap border-b border-r border-gray-200 group-hover:bg-gray-50 transition-colors",
+    "px-4 py-2 text-sm text-black whitespace-nowrap border-b border-r border-gray-200 group-hover:bg-gray-50 transition-colors",
   );
 
   // Render the year selector, scrollable table and compact status totals.
@@ -150,22 +169,61 @@ export default function TableBody({
           tabIndex={0}
         >
           <table className="w-full border-collapse text-left">
-            <thead className="bg-white">
+            {/* Two header rows: VALUE groups the per-currency columns; the rest span both rows. */}
+            <thead className="sticky top-0 z-10 bg-white">
               <tr>
-                <th className={headerStyling}>SL</th>
-                {columns.map((column) => (
-                  <th className={headerStyling} key={column.heading}>
+                <th className={headerStyling} rowSpan={headerRows}>
+                  SL
+                </th>
+                {leadingColumns.map((column) => (
+                  <th
+                    className={headerStyling}
+                    key={column.heading}
+                    rowSpan={headerRows}
+                  >
                     {column.heading}
                   </th>
                 ))}
-                <th className={headerStyling}>PROPOSAL NOTES</th>
+                {valueColumns.length > 0 && (
+                  <th
+                    className={cn(headerStyling, "text-center")}
+                    colSpan={valueColumns.length}
+                    scope="colgroup"
+                  >
+                    VALUE
+                  </th>
+                )}
+                {trailingColumns.map((column) => (
+                  <th
+                    className={headerStyling}
+                    key={column.heading}
+                    rowSpan={headerRows}
+                  >
+                    {column.heading}
+                  </th>
+                ))}
+                <th className={headerStyling} rowSpan={headerRows}>
+                  PROPOSAL NOTES
+                </th>
               </tr>
+              {valueColumns.length > 0 && (
+                <tr>
+                  {valueColumns.map((column) => (
+                    <th
+                      className={cn(headerStyling, "text-center")}
+                      key={column.heading}
+                    >
+                      {column.heading}
+                    </th>
+                  ))}
+                </tr>
+              )}
             </thead>
             <tbody className="bg-white">
               {visibleProposals.map((proposal, index) => (
                 <tr className="group hover:bg-gray-50" key={proposal.sl}>
                   <td className={cellStyling}>{index + 1}</td>
-                  {columns.map((column) => (
+                  {bodyColumns.map((column) => (
                     <td
                       key={column.heading}
                       className={clsx(

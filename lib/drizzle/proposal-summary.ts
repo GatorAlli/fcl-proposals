@@ -1,5 +1,6 @@
 // Browser-safe helpers shared by the Home and Summary tables.
-import type { Proposal } from "./schema";
+import type { Proposal, ProposalValue } from "./schema";
+import type { Currency } from "./currency";
 import { referenceYearPrefix } from "./proposal-reference";
 import { projectStatuses, type ProjectStatus } from "./project-status";
 import { sumMoneyAmounts } from "../format-money";
@@ -50,4 +51,38 @@ export function statusTotals(
       totalBdt: sumMoneyAmounts(rows.map((row) => row.valueBdt)),
     },
   ];
+}
+
+// Summary value columns, in spreadsheet order, with their header labels.
+export const summaryCurrencyColumns: { currency: Currency; label: string }[] = [
+  { currency: "USD", label: "USD" },
+  { currency: "EUR", label: "EURO" },
+  { currency: "SGD", label: "SGD" },
+  { currency: "GBP", label: "GBP" },
+  { currency: "BDT", label: "BDT" },
+];
+
+export type CurrencyTotals = Partial<Record<Currency, string>>;
+
+// Per-proposal sums of original amounts by currency. Currencies without lines are absent.
+export function currencyTotalsByProposal(
+  lines: Pick<ProposalValue, "proposalId" | "amountOriginal" | "currency">[],
+): Map<number, CurrencyTotals> {
+  const grouped = new Map<number, Partial<Record<Currency, string[]>>>();
+  for (const line of lines) {
+    const byCurrency = grouped.get(line.proposalId) ?? {};
+    (byCurrency[line.currency] ??= []).push(line.amountOriginal);
+    grouped.set(line.proposalId, byCurrency);
+  }
+  return new Map(
+    [...grouped].map(([proposalId, byCurrency]) => [
+      proposalId,
+      Object.fromEntries(
+        Object.entries(byCurrency).map(([currency, amounts]) => [
+          currency,
+          sumMoneyAmounts(amounts),
+        ]),
+      ) as CurrencyTotals,
+    ]),
+  );
 }

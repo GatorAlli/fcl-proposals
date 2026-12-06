@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  currencyTotalsByProposal,
   proposalsInYear,
   selectableYears,
   statusTotals,
@@ -56,4 +57,16 @@ test("status totals count every proposal and add exact BDT cents", () => {
     count: 0,
     totalBdt: "0.00",
   });
+});
+
+test("currencyTotalsByProposal sums each proposal's lines per currency", () => {
+  const totals = currencyTotalsByProposal([
+    { proposalId: 1, amountOriginal: "100.50", currency: "USD" },
+    { proposalId: 1, amountOriginal: "0.50", currency: "USD" },
+    { proposalId: 1, amountOriginal: "2000.00", currency: "BDT" },
+    { proposalId: 2, amountOriginal: "10.00", currency: "EUR" },
+  ]);
+  assert.deepEqual(totals.get(1), { USD: "101.00", BDT: "2000.00" });
+  assert.deepEqual(totals.get(2), { EUR: "10.00" });
+  assert.equal(totals.get(3), undefined);
 });

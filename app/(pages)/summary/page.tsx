@@ -1,7 +1,8 @@
 import Navbar from "@/components/view/navbar/navbar";
 import { requireUser } from "@/lib/betterAuth/session";
 import { db } from "@/lib/drizzle/drizzle-index";
-import { proposals } from "@/lib/drizzle/schema";
+import { proposalValues, proposals } from "@/lib/drizzle/schema";
+import { currencyTotalsByProposal } from "@/lib/drizzle/proposal-summary";
 import { asc } from "drizzle-orm";
 import { currentProposalDate } from "@/lib/drizzle/proposal-date";
 import TableBody from "./TableBody";
@@ -17,13 +18,24 @@ const manrope = Manrope({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-// Fetch every proposal after checking the session; the table filters by year.
+// Fetch every proposal and its per-currency value sums after checking the session; the table filters by year.
 export default async function Summary() {
   await requireUser();
-  const proposalRows = await db
-    .select()
-    .from(proposals)
-    .orderBy(asc(proposals.sl));
+  const [proposalRows, valueLines] = await Promise.all([
+    db.select().from(proposals).orderBy(asc(proposals.sl)),
+    db
+      .select({
+        proposalId: proposalValues.proposalId,
+        amountOriginal: proposalValues.amountOriginal,
+        currency: proposalValues.currency,
+      })
+      .from(proposalValues),
+  ]);
+  const totalsByProposal = currencyTotalsByProposal(valueLines);
+  const rows = proposalRows.map((proposal) => ({
+    ...proposal,
+    currencyTotals: totalsByProposal.get(proposal.sl) ?? {},
+  }));
   return (
     <div
       className={`flex h-dvh min-h-0 flex-col overflow-hidden bg-muted [&>nav]:shrink-0 ${manrope.className}`}
@@ -33,7 +45,7 @@ export default async function Summary() {
       {/* Main */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col p-6 md:p-10">
         <TableBody
-          proposals={proposalRows}
+          proposals={rows}
           currentYear={Number(currentProposalDate().slice(0, 4))}
           heading={
             <div>
