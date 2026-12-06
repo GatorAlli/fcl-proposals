@@ -88,34 +88,81 @@ test("money totals add exact cents and ignore empty amounts", () => {
   assert.equal(sumMoneyAmounts([]), "0.00");
 });
 
-test("saving a value keeps the original amount and recalculates BDT on the server", () => {
+function baseForm() {
   const form = new FormData();
   form.set("projectName", "Test project");
   form.set("clientName", "Test client");
   form.set("projectStatus", "Current");
-  form.set("value", "130");
-  form.set("valueCurrency", "SGD");
+  return form;
+}
+
+function addLine(
+  form: FormData,
+  description: string,
+  amount: string,
+  currency: string,
+) {
+  form.append("valueDescription", description);
+  form.append("valueAmount", amount);
+  form.append("valueCurrency", currency);
+}
+
+test("value lines keep their amounts and the server recalculates BDT and the total", () => {
+  const form = baseForm();
+  addLine(form, "Supply", "130", "SGD");
+  addLine(form, "", "", "USD"); // blank lines are ignored
+  addLine(form, "Installation", "100", "USD");
   form.set("valueBdt", "999999");
 
   const result = readProposalValues(form, "Test user");
   assert.ok(result.ok);
-  assert.equal(result.values.valueOriginal, "130");
-  assert.equal(result.values.valueCurrency, "SGD");
-  assert.equal(result.values.valueBdt, "12499.50");
+  assert.deepEqual(result.valueLines, [
+    {
+      description: "Supply",
+      amountOriginal: "130",
+      currency: "SGD",
+      amountBdt: "12499.50",
+    },
+    {
+      description: "Installation",
+      amountOriginal: "100",
+      currency: "USD",
+      amountBdt: "12500.00",
+    },
+  ]);
+  assert.equal(result.values.valueBdt, "24999.50");
+  // Mixed currencies leave the legacy single-value columns empty.
+  assert.equal(result.values.valueOriginal, null);
+  assert.equal(result.values.valueCurrency, null);
   assert.equal(result.values.sgdToBdtRate, "96.15");
 });
 
-test("a blank value stores no currency or BDT amount", () => {
-  const form = new FormData();
-  form.set("projectName", "Test project");
-  form.set("clientName", "Test client");
-  form.set("projectStatus", "Current");
-  form.set("valueCurrency", "USD");
+test("value lines in one currency also fill the legacy single-value columns", () => {
+  const form = baseForm();
+  addLine(form, "A", "100", "USD");
+  addLine(form, "B", "0.50", "USD");
   const result = readProposalValues(form, "Test user");
   assert.ok(result.ok);
+  assert.equal(result.values.valueOriginal, "100.50");
+  assert.equal(result.values.valueCurrency, "USD");
+  assert.equal(result.values.valueBdt, "12562.50");
+});
+
+test("no value lines store no currency or BDT amount", () => {
+  const form = baseForm();
+  addLine(form, "", "", "USD");
+  const result = readProposalValues(form, "Test user");
+  assert.ok(result.ok);
+  assert.deepEqual(result.valueLines, []);
   assert.equal(result.values.valueOriginal, null);
   assert.equal(result.values.valueCurrency, null);
   assert.equal(result.values.valueBdt, null);
+});
+
+test("a described value line without an amount is rejected", () => {
+  const form = baseForm();
+  addLine(form, "Supply", "", "USD");
+  assert.equal(readProposalValues(form, "Test user").ok, false);
 });
 
 test("a value with an unsupported currency or bad rate is rejected", () => {
@@ -123,7 +170,7 @@ test("a value with an unsupported currency or bad rate is rejected", () => {
   form.set("projectName", "Test project");
   form.set("clientName", "Test client");
   form.set("projectStatus", "Current");
-  form.set("value", "100");
+  form.set("valueAmount", "100");
   form.set("valueCurrency", "INR");
   assert.equal(readProposalValues(form, "Test user").ok, false);
   form.set("valueCurrency", "USD");

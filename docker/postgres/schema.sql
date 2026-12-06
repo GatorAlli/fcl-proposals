@@ -19,6 +19,19 @@ CREATE TABLE "proposal_documents" (
 );
 
 ALTER TABLE "proposal_documents" ENABLE ROW LEVEL SECURITY;
+CREATE TABLE "proposal_values" (
+	"sl" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "proposal_values_sl_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START WITH 1 CACHE 1),
+	"proposalId" integer NOT NULL,
+	"position" integer NOT NULL,
+	"description" varchar,
+	"amountOriginal" numeric(18,2) NOT NULL,
+	"currency" varchar NOT NULL,
+	"amountBdt" numeric(18,2) NOT NULL,
+	CONSTRAINT "proposal_values_proposal_id_position_key" UNIQUE("proposalId","position"),
+	CONSTRAINT "proposal_values_currency_check" CHECK ("currency" in ('USD', 'SGD', 'EUR', 'GBP', 'BDT'))
+);
+
+ALTER TABLE "proposal_values" ENABLE ROW LEVEL SECURITY;
 CREATE TABLE "proposals" (
 	"sl" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "proposals_sl_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START WITH 1 CACHE 1),
 	"referenceNumber" varchar NOT NULL UNIQUE,
@@ -119,5 +132,6 @@ CREATE INDEX "account_userId_idx" ON "better_auth"."account" ("user_id");
 CREATE INDEX "session_userId_idx" ON "better_auth"."session" ("user_id");
 CREATE INDEX "verification_identifier_idx" ON "better_auth"."verification" ("identifier");
 ALTER TABLE "proposal_documents" ADD CONSTRAINT "proposal_documents_proposalId_proposals_sl_fkey" FOREIGN KEY ("proposalId") REFERENCES "proposals"("sl");
+ALTER TABLE "proposal_values" ADD CONSTRAINT "proposal_values_proposalId_proposals_sl_fkey" FOREIGN KEY ("proposalId") REFERENCES "proposals"("sl") ON DELETE CASCADE;
 ALTER TABLE "better_auth"."account" ADD CONSTRAINT "account_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "better_auth"."user"("id") ON DELETE CASCADE;
 ALTER TABLE "better_auth"."session" ADD CONSTRAINT "session_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "better_auth"."user"("id") ON DELETE CASCADE;

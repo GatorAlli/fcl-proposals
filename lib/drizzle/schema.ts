@@ -54,6 +54,33 @@ export const proposals = p.pgTable.withRLS(
   ],
 );
 
+// Proposal value lines. proposals.valueBdt stores their server-computed BDT total.
+export const proposalValues = p.pgTable.withRLS(
+  "proposal_values",
+  {
+    sl: p.integer().primaryKey().generatedAlwaysAsIdentity(),
+    proposalId: p
+      .integer()
+      .notNull()
+      .references(() => proposals.sl, { onDelete: "cascade" }),
+    position: p.integer().notNull(),
+    description: p.varchar(),
+    amountOriginal: p.numeric({ precision: 18, scale: 2 }).notNull(),
+    currency: p.varchar().$type<Currency>().notNull(),
+    amountBdt: p.numeric({ precision: 18, scale: 2 }).notNull(),
+  },
+  (table) => [
+    // Keeps lines ordered and makes "lines for this proposal" efficient.
+    p
+      .unique("proposal_values_proposal_id_position_key")
+      .on(table.proposalId, table.position),
+    p.check(
+      "proposal_values_currency_check",
+      sql`${table.currency} in ('USD', 'SGD', 'EUR', 'GBP', 'BDT')`,
+    ),
+  ],
+);
+
 // Application profiles and roles; Better Auth stores login credentials separately.
 export const users = p.pgTable.withRLS("users", {
   sl: p.integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -100,6 +127,10 @@ export const proposalDocuments = p.pgTable.withRLS(
 
 export type Proposal = typeof proposals.$inferSelect;
 export type NewProposal = typeof proposals.$inferInsert;
+export type ProposalValueLine = Pick<
+  typeof proposalValues.$inferSelect,
+  "description" | "amountOriginal" | "currency"
+>;
 export type Client = typeof clients.$inferSelect;
 export type System = typeof systems.$inferSelect;
 export type DocumentSummary = Pick<

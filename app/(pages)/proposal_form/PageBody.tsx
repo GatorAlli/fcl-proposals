@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransientMessage } from "@/lib/use-transient-message";
-import { formatMoney } from "@/lib/format-money";
+import { formatMoney, sumMoneyAmounts } from "@/lib/format-money";
 import Navbar from "@/components/view/navbar/navbar";
 
 import { useRef, useState } from "react";
@@ -14,7 +14,11 @@ import { cn } from "@/lib/utils";
 import { clsx } from "clsx";
 import Link from "next/link";
 import { createProposal, updateProposal } from "./actions";
-import { type Proposal, type DocumentSummary } from "@/lib/drizzle/schema";
+import {
+  type Proposal,
+  type DocumentSummary,
+  type ProposalValueLine,
+} from "@/lib/drizzle/schema";
 import ProposalDocuments, { type DocumentDraft } from "./ProposalDocuments";
 import { uploadProposalDocument } from "@/lib/document-uploads";
 import { useRouter } from "next/navigation";
@@ -114,6 +118,30 @@ const actionButtonStyling =
   "rounded-lg normal-case bg-white text-primary hover:bg-border";
 
 const EMPTY_DOCUMENTS: DocumentSummary[] = [];
+const EMPTY_VALUE_LINES: ProposalValueLine[] = [];
+
+// One editable Proposal Value row; ids are local React keys only.
+type ValueLineDraft = {
+  id: number;
+  description: string;
+  amount: string;
+  currency: Currency;
+};
+
+// Loaded lines use negative ids so they never collide with ids added while editing.
+function loadedValueLines(lines: ProposalValueLine[]): ValueLineDraft[] {
+  if (!lines.length)
+    return [{ id: -1, description: "", amount: "", currency: "USD" }];
+  return lines.map((line, index) => ({
+    id: -(index + 1),
+    description: line.description ?? "",
+    amount: line.amountOriginal,
+    currency: line.currency,
+  }));
+}
+
+const isBlankLine = (line: ValueLineDraft) =>
+  !line.description.trim() && !line.amount.trim();
 
 export default function PageBody({
   proposalDetails,
@@ -123,6 +151,7 @@ export default function PageBody({
   clientSuggestions,
   systemSuggestions,
   initialDocuments = EMPTY_DOCUMENTS,
+  initialValueLines = EMPTY_VALUE_LINES,
 }: {
   proposalDetails?: Proposal;
   role: string;
@@ -131,6 +160,7 @@ export default function PageBody({
   clientSuggestions: string[];
   systemSuggestions: string[];
   initialDocuments?: DocumentSummary[];
+  initialValueLines?: ProposalValueLine[];
 }) {
   const router = useRouter();
 
@@ -164,8 +194,27 @@ export default function PageBody({
   const [endUser, setEndUser] = useState("");
   const [consultant, setConsultant] = useState("");
   const [system, setSystem] = useState("");
-  const [value, setValue] = useState("");
-  const [valueCurrency, setValueCurrency] = useState<Currency>("USD");
+  const nextValueLineId = useRef(1);
+  const emptyValueLine = (): ValueLineDraft => ({
+    id: nextValueLineId.current++,
+    description: "",
+    amount: "",
+    currency: "USD",
+  });
+  const [valueLines, setValueLines] = useState<ValueLineDraft[]>(() =>
+    loadedValueLines(EMPTY_VALUE_LINES),
+  );
+  function updateValueLine(id: number, change: Partial<ValueLineDraft>) {
+    setValueLines((lines) =>
+      lines.map((line) => (line.id === id ? { ...line, ...change } : line)),
+    );
+  }
+  function removeValueLine(id: number) {
+    setValueLines((lines) => {
+      const remaining = lines.filter((line) => line.id !== id);
+      return remaining.length ? remaining : [emptyValueLine()];
+    });
+  }
   const [projectStatus, setProjectStatus] = useState<ProjectStatus>(
     DEFAULT_PROJECT_STATUS,
   );
@@ -205,8 +254,13 @@ export default function PageBody({
     endUser: endUser.trim(),
     consultant: consultant.trim(),
     system: system.trim(),
-    value: normalizeNumber(value),
-    valueCurrency: value.trim() ? valueCurrency : null,
+    valueLines: valueLines
+      .filter((line) => !isBlankLine(line))
+      .map((line) => [
+        line.description.trim(),
+        normalizeNumber(line.amount),
+        line.currency,
+      ]),
     projectStatus,
     finalizationDate,
     proposalNotes: proposalNotes.trim(),
@@ -239,8 +293,7 @@ export default function PageBody({
     setEndUser(proposalDetails.endUser ?? "");
     setConsultant(proposalDetails.consultant ?? "");
     setSystem(proposalDetails.system ?? "");
-    setValue(proposalDetails.valueOriginal ?? "");
-    setValueCurrency(proposalDetails.valueCurrency ?? "USD");
+    setValueLines(loadedValueLines(initialValueLines));
     setProjectStatus(proposalDetails.projectStatus);
     setFinalizationDate(proposalDetails.finalizationDate ?? "");
     setProposalNotes(proposalDetails.proposalNotes ?? "");
@@ -249,9 +302,15 @@ export default function PageBody({
   }
 
   // Recalculated on every render, so the preview always matches the inputs.
-  const valueBdt = value.trim()
-    ? convertToBdt(value, valueCurrency, rates)
-    : null;
+  const filledValueLines = valueLines.filter((line) => !isBlankLine(line));
+  const lineBdtValues = filledValueLines.map((line) =>
+    convertToBdt(line.amount, line.currency, rates),
+  );
+  // The total is unavailable until every filled line converts.
+  const valueBdt =
+    filledValueLines.length && lineBdtValues.every((bdt) => bdt !== null)
+      ? sumMoneyAmounts(lineBdtValues)
+      : null;
   const displayValue =
     valueBdt === null ? null : convertFromBdt(valueBdt, displayCurrency, rates);
 
@@ -434,66 +493,106 @@ export default function PageBody({
                   </div>
                 </div>
 
-                {/* Proposal value */}
+                {/* Proposal value lines; the server recomputes each BDT amount and the total. */}
                 <div className={sectionStyling}>
                   <h2 className={sectionHeadingStyling}>Proposal Value</h2>
-                  <div className="col-span-full grid grid-cols-1 items-end gap-4 @xl:grid-cols-[minmax(0,1fr)_8rem]">
-                    <div className="flex min-w-0 flex-col gap-2 [&>label]:min-h-6">
-                      <Label className={headingStyling} htmlFor="value">
-                        Value
-                      </Label>
-                      <MoneyInput
-                        className={inputStyling}
-                        id="value"
-                        name="value"
-                        value={value}
-                        onValueChange={setValue}
-                      />
-                    </div>
-                    <div className="flex min-w-0 flex-col gap-2 [&_[data-slot=select-trigger]]:w-full [&>label]:min-h-6">
-                      <Label className={headingStyling} htmlFor="valueCurrency">
-                        Currency
-                      </Label>
-                      <Select
-                        value={valueCurrency}
-                        onValueChange={(currency) => {
-                          if (isCurrency(currency)) setValueCurrency(currency);
-                        }}
+                  <div className="col-span-full flex flex-col gap-3">
+                    <div className="flex flex-col gap-3 rounded-lg border p-4">
+                      <div
+                        aria-hidden="true"
+                        className="hidden grid-cols-[1.5rem_minmax(0,3fr)_minmax(0,2fr)_8rem_2.75rem] gap-4 @xl:grid"
                       >
-                        <SelectTrigger id="valueCurrency">
-                          <SelectValue>
-                            {currencyLabel(valueCurrency)}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {currencies.map((currency) => (
-                            <SelectItem key={currency} value={currency}>
-                              {currencyLabel(currency)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <input
-                      type="hidden"
-                      name="valueCurrency"
-                      value={valueCurrency}
-                    />
-                    {valueCurrency !== "BDT" && (
-                      <div className="flex min-w-0 flex-wrap items-center gap-3 @xl:col-span-2">
-                        <Label className={headingStyling} htmlFor="valueBdt">
-                          Value (BDT)
-                        </Label>
-                        <Input
-                          className={inputStyling}
-                          id="valueBdt"
-                          value={formatMoney(valueBdt, "")}
-                          placeholder="Enter an amount and valid rate"
-                          readOnly
-                        />
+                        <span />
+                        <Label className={headingStyling}>Value</Label>
+                        <Label className={headingStyling}>Amount</Label>
+                        <Label className={headingStyling}>Currency</Label>
                       </div>
-                    )}
+                      {valueLines.map((line, index) => (
+                        <div
+                          key={line.id}
+                          className="grid grid-cols-[1.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-4 gap-y-2 @xl:grid-cols-[1.5rem_minmax(0,3fr)_minmax(0,2fr)_8rem_2.75rem]"
+                        >
+                          <span className="font-bold">{index + 1}.</span>
+                          <Input
+                            className={inputStyling}
+                            name="valueDescription"
+                            aria-label={`Value ${index + 1}`}
+                            placeholder="Value"
+                            type="text"
+                            value={line.description}
+                            onChange={(e) =>
+                              updateValueLine(line.id, {
+                                description: e.target.value,
+                              })
+                            }
+                          />
+                          <div className="col-start-2 row-start-2 @xl:col-start-auto @xl:row-start-auto">
+                            <MoneyInput
+                              className={inputStyling}
+                              name="valueAmount"
+                              aria-label={`Amount ${index + 1}`}
+                              placeholder="Amount"
+                              value={line.amount}
+                              onValueChange={(amount) =>
+                                updateValueLine(line.id, { amount })
+                              }
+                            />
+                          </div>
+                          <div className="col-start-2 row-start-3 @xl:col-start-auto @xl:row-start-auto [&_[data-slot=select-trigger]]:w-full">
+                            <Select
+                              value={line.currency}
+                              onValueChange={(currency) => {
+                                if (isCurrency(currency))
+                                  updateValueLine(line.id, { currency });
+                              }}
+                            >
+                              <SelectTrigger
+                                aria-label={`Currency ${index + 1}`}
+                              >
+                                <SelectValue>
+                                  {currencyLabel(line.currency)}
+                                </SelectValue>
+                              </SelectTrigger>
+                              <SelectContent>
+                                {currencies.map((currency) => (
+                                  <SelectItem key={currency} value={currency}>
+                                    {currencyLabel(currency)}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <input
+                              type="hidden"
+                              name="valueCurrency"
+                              value={line.currency}
+                            />
+                          </div>
+                          <Button
+                            type="button"
+                            size="icon"
+                            aria-label={`Remove value ${index + 1}`}
+                            className="col-start-3 row-start-1 text-lg @xl:col-start-auto @xl:row-start-auto"
+                            onClick={() => removeValueLine(line.id)}
+                          >
+                            −
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                    <Button
+                      type="button"
+                      aria-label="Add value"
+                      className="w-fit px-8 text-lg"
+                      onClick={() =>
+                        setValueLines((lines) => [...lines, emptyValueLine()])
+                      }
+                    >
+                      +
+                    </Button>
                   </div>
+                  <p className={cn(readOnlyTextStyling, "col-span-full")}>
+                    <strong>Value (BDT):</strong> {formatMoney(valueBdt, "—")}
+                  </p>
                 </div>
 
                 {/* Status */}
@@ -587,19 +686,23 @@ export default function PageBody({
                       </p>
                     ))}
                 </div>
-                {value.trim() !== "" && (
+                {filledValueLines.length > 0 && (
                   <div className={sectionStyling}>
                     <h2 className={sectionHeadingStyling}>Proposal Value</h2>
-                    <p className={readOnlyTextStyling}>
-                      <strong>Value ({currencyLabel(valueCurrency)}):</strong>{" "}
-                      {formatMoney(value)}
+                    <ol className="col-span-full flex flex-col gap-2">
+                      {filledValueLines.map((line, index) => (
+                        <li key={line.id} className={readOnlyTextStyling}>
+                          <strong>
+                            {index + 1}. {line.description.trim() || "Value"}:
+                          </strong>{" "}
+                          {formatMoney(line.amount)}{" "}
+                          {currencyLabel(line.currency)}
+                        </li>
+                      ))}
+                    </ol>
+                    <p className={cn(readOnlyTextStyling, "col-span-full")}>
+                      <strong>Value (BDT):</strong> {formatMoney(valueBdt, "—")}
                     </p>
-                    {valueCurrency !== "BDT" && (
-                      <p className={readOnlyTextStyling}>
-                        <strong>Value (BDT):</strong>{" "}
-                        {formatMoney(valueBdt, "—")}
-                      </p>
-                    )}
                   </div>
                 )}
                 <div className={sectionStyling}>

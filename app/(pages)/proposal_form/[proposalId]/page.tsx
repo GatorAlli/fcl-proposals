@@ -3,7 +3,12 @@ import { currentProposalDate } from "@/lib/drizzle/proposal-date";
 import { requireUser } from "@/lib/betterAuth/session";
 import { db } from "@/lib/drizzle/drizzle-index";
 import PageBody from "../PageBody";
-import { proposals, users, proposalDocuments } from "@/lib/drizzle/schema";
+import {
+  proposals,
+  users,
+  proposalDocuments,
+  proposalValues,
+} from "@/lib/drizzle/schema";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 
@@ -33,7 +38,16 @@ export default async function ProposalDetails({
     .limit(1);
   if (!proposal) notFound();
 
-  const [documents, [profile], datalists] = await Promise.all([
+  const [valueLines, documents, [profile], datalists] = await Promise.all([
+    db
+      .select({
+        description: proposalValues.description,
+        amountOriginal: proposalValues.amountOriginal,
+        currency: proposalValues.currency,
+      })
+      .from(proposalValues)
+      .where(eq(proposalValues.proposalId, proposal.sl))
+      .orderBy(proposalValues.position),
     db
       .select({
         id: proposalDocuments.id,
@@ -59,6 +73,7 @@ export default async function ProposalDetails({
       <PageBody
         {...datalists}
         proposalDetails={proposal}
+        initialValueLines={valueLines}
         initialDocuments={documents}
         role={profile?.status ?? ""}
         username={profile?.name?.trim() ?? ""}

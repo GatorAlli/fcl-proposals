@@ -3,12 +3,32 @@
 import { and, eq, sql } from "drizzle-orm";
 import { requireUser } from "@/lib/betterAuth/session";
 import { db } from "@/lib/drizzle/drizzle-index";
-import { proposals, users } from "@/lib/drizzle/schema";
+import { proposalValues, proposals, users } from "@/lib/drizzle/schema";
 import { revalidatePath } from "next/cache";
-import { readProposalValues } from "@/lib/drizzle/proposal-values";
+import {
+  readProposalValues,
+  type ValueLineInput,
+} from "@/lib/drizzle/proposal-values";
 import { currentProposalDate } from "@/lib/drizzle/proposal-date";
 import { nextProposalReference } from "@/lib/drizzle/next-proposal-reference";
 import { canEditProposal } from "@/lib/drizzle/proposal-access";
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Replace a proposal's value lines with the validated set, keeping their order.
+async function saveValueLines(
+  transaction: Transaction,
+  proposalId: number,
+  lines: ValueLineInput[],
+) {
+  await transaction
+    .delete(proposalValues)
+    .where(eq(proposalValues.proposalId, proposalId));
+  if (lines.length === 0) return;
+  await transaction
+    .insert(proposalValues)
+    .values(lines.map((line, position) => ({ ...line, proposalId, position })));
+}
 
 // Both save actions use the signed-in profile and the same form validation.
 async function prepareProposal(formData: FormData) {
@@ -64,6 +84,7 @@ export async function createProposal(formData: FormData) {
             proposalManagerAccess: true,
           })
           .returning({ id: proposals.sl });
+        await saveValueLines(transaction, row.id, preparedProposal.valueLines);
 
         return { reference: referenceNumber, id: row.id };
       },
@@ -107,18 +128,27 @@ export async function updateProposal(proposalId: number, formData: FormData) {
     preparedProposal.values;
 
   try {
-    const [updatedProposal] = await db
-      .update(proposals)
-      .set({ ...editableValues, lastEditedBy, lastEditedAt: sql`now()` })
-      .where(
-        and(
-          eq(proposals.sl, proposalId),
-          preparedProposal.status === "admin"
-            ? undefined
-            : eq(proposals.proposalManagerAccess, true),
-        ),
-      )
-      .returning({ referenceNumber: proposals.referenceNumber });
+    const updatedProposal = await db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .update(proposals)
+        .set({ ...editableValues, lastEditedBy, lastEditedAt: sql`now()` })
+        .where(
+          and(
+            eq(proposals.sl, proposalId),
+            preparedProposal.status === "admin"
+              ? undefined
+              : eq(proposals.proposalManagerAccess, true),
+          ),
+        )
+        .returning({ referenceNumber: proposals.referenceNumber });
+      if (row)
+        await saveValueLines(
+          transaction,
+          proposalId,
+          preparedProposal.valueLines,
+        );
+      return row;
+    });
 
     if (!updatedProposal) {
       return {

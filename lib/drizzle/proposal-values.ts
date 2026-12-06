@@ -4,8 +4,10 @@ import {
   convertToBdt,
   isCurrency,
   isValidRate,
+  type Currency,
   type ExchangeRates,
 } from "./currency";
+import { sumMoneyAmounts } from "../format-money";
 import { isProjectStatus } from "./project-status";
 import { isIsoDate } from "./proposal-date";
 
@@ -21,6 +23,7 @@ export function readProposalValues(
 ):
   | {
       ok: true;
+      valueLines: ValueLineInput[];
       values: Omit<
         NewProposal,
         | "sl"
@@ -70,24 +73,32 @@ export function readProposalValues(
     };
   }
 
-  // Value is optional. When present, keep the input and recompute BDT on the server.
-  const valueOriginal = readText(formData, "value");
-  let valueCurrency: NewProposal["valueCurrency"] = null;
-  let valueBdt: string | null = null;
-  if (valueOriginal) {
-    const currency = formData.get("valueCurrency");
-    if (!isCurrency(currency)) {
-      return { ok: false, message: "Choose a valid currency for the value." };
-    }
-    valueCurrency = currency;
-    valueBdt = convertToBdt(valueOriginal, currency, rates);
-    if (valueBdt === null) {
-      return {
-        ok: false,
-        message:
-          "Enter a valid value (up to 2 decimal places and within the supported range).",
-      };
-    }
+  const lines = readValueLines(formData, rates);
+  if (!lines.ok) return lines;
+  const valueLines = lines.lines;
+
+  // The total is computed on the server; browser-supplied BDT values are ignored.
+  const valueBdt = valueLines.length
+    ? sumMoneyAmounts(valueLines.map((line) => line.amountBdt))
+    : null;
+  if (valueBdt !== null && valueBdt.replace(".", "").length > 18) {
+    return {
+      ok: false,
+      message: "The total value is too large to save.",
+    };
+  }
+  // Legacy single-value columns (still read by Summary): set only when every line shares one currency.
+  const sharedCurrency =
+    valueLines.length &&
+    valueLines.every((line) => line.currency === valueLines[0].currency)
+      ? valueLines[0].currency
+      : null;
+  const valueOriginal = sharedCurrency
+    ? sumMoneyAmounts(valueLines.map((line) => line.amountOriginal))
+    : null;
+  const valueCurrency: NewProposal["valueCurrency"] = sharedCurrency;
+  if (valueOriginal !== null && valueOriginal.replace(".", "").length > 18) {
+    return { ok: false, message: "The total value is too large to save." };
   }
 
   const finalizationDate = readText(formData, "finalizationDate");
@@ -103,7 +114,7 @@ export function readProposalValues(
     endUser: readText(formData, "endUser") || null,
     consultant: readText(formData, "consultant") || null,
     system: readText(formData, "system") || null,
-    valueOriginal: valueOriginal || null,
+    valueOriginal,
     valueCurrency,
     valueBdt,
     ...rates,
@@ -112,5 +123,52 @@ export function readProposalValues(
     proposalNotes: readText(formData, "proposalNotes") || null,
   };
 
-  return { ok: true, values };
+  return { ok: true, values, valueLines };
+}
+
+export type ValueLineInput = {
+  description: string | null;
+  amountOriginal: string;
+  currency: Currency;
+  amountBdt: string;
+};
+
+// Value lines arrive as parallel valueDescription/valueAmount/valueCurrency fields.
+function readValueLines(
+  formData: FormData,
+  rates: ExchangeRates,
+): { ok: true; lines: ValueLineInput[] } | { ok: false; message: string } {
+  const descriptions = formData.getAll("valueDescription");
+  const amounts = formData.getAll("valueAmount");
+  const currencies = formData.getAll("valueCurrency");
+  const count = Math.max(descriptions.length, amounts.length);
+  const lines: ValueLineInput[] = [];
+  for (let index = 0; index < count; index++) {
+    const description = String(descriptions[index] ?? "").trim();
+    const amount = String(amounts[index] ?? "").trim();
+    // Completely blank lines are ignored.
+    if (!description && !amount) continue;
+    const label = `value line ${index + 1}`;
+    if (!amount) {
+      return { ok: false, message: `Enter an amount for ${label}.` };
+    }
+    const currency = currencies[index];
+    if (!isCurrency(currency)) {
+      return { ok: false, message: `Choose a valid currency for ${label}.` };
+    }
+    const amountBdt = convertToBdt(amount, currency, rates);
+    if (amountBdt === null) {
+      return {
+        ok: false,
+        message: `Enter a valid amount for ${label} (up to 2 decimal places and within the supported range).`,
+      };
+    }
+    lines.push({
+      description: description || null,
+      amountOriginal: amount,
+      currency,
+      amountBdt,
+    });
+  }
+  return { ok: true, lines };
 }
