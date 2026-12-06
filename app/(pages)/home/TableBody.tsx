@@ -15,10 +15,6 @@ import {
   proposalsInYear,
   selectableYears,
 } from "@/lib/drizzle/proposal-summary";
-import {
-  formatProposalDate,
-  formatProposalEditDate,
-} from "@/lib/drizzle/proposal-date";
 import { saveProposalManagerAccess } from "./actions";
 
 export default function TableBody({
@@ -109,11 +105,10 @@ export default function TableBody({
                 <th className={clsx(headerStyling, "w-px")}>OPEN PROPOSAL</th>
                 <th className={headerStyling}>CREATED BY</th>
                 <th className={headerStyling}>REFERENCE NO.</th>
-                <th className={headerStyling}>DATE CREATED</th>
-                <th className={headerStyling}>LAST EDITED</th>
+                <th className={headerStyling}>STATUS</th>
+                <th className={headerStyling}>END USER</th>
                 <th className={headerStyling}>PROJECT NAME</th>
                 <th className={headerStyling}>CLIENT NAME</th>
-                <th className={headerStyling}>STATUS</th>
                 <th className={headerStyling}>VALUE (BDT)</th>
                 {isAdmin && <th className={headerStyling}>REVOKE ACCESS</th>}
               </tr>
@@ -138,19 +133,12 @@ export default function TableBody({
                   <td className={`${cellStyling} font-bold text-black`}>
                     {e.referenceNumber}
                   </td>
-                  <td className={clsx(cellStyling, "tabular-nums")}>
-                    {formatProposalDate(e.createdDate)}
-                  </td>
-                  <td className={clsx(cellStyling, "tabular-nums")}>
-                    {e.lastEditedAt
-                      ? formatProposalEditDate(e.lastEditedAt)
-                      : "—"}
-                  </td>
-                  <td className={cellStyling}>{e.projectName}</td>
-                  <td className={cellStyling}>{e.clientName}</td>
                   <td className={cellStyling}>
                     <ProjectStatusBadge status={e.projectStatus} />
                   </td>
+                  <td className={cellStyling}>{e.endUser}</td>
+                  <td className={cellStyling}>{e.projectName}</td>
+                  <td className={cellStyling}>{e.clientName}</td>
                   <td className={clsx(cellStyling, "text-left tabular-nums")}>
                     {formatMoney(e.valueBdt)}
                   </td>
