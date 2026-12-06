@@ -3,7 +3,9 @@
 import { formatMoney } from "@/lib/format-money";
 import type { Proposal } from "@/lib/drizzle/schema";
 import { clsx } from "clsx";
-import { useState, type ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import YearSelect from "@/components/view/year-select";
 import ProjectStatusBadge from "@/components/view/project-status-badge";
 import {
@@ -16,7 +18,6 @@ import {
   formatProposalEditDate,
 } from "@/lib/drizzle/proposal-date";
 
-// Every column in the summary, in order. Each reads one value from a proposal.
 const columns: {
   heading: string;
   cell: (proposal: Proposal) => ReactNode;
@@ -65,8 +66,39 @@ const columns: {
       p.finalizationDate ? formatProposalDate(p.finalizationDate) : "",
     numeric: true,
   },
-  { heading: "PROPOSAL NOTES", cell: (p) => p.proposalNotes },
 ];
+
+function ProposalNoteButton({
+  note,
+  referenceNumber,
+  onOpen,
+}: {
+  note: string | null;
+  referenceNumber: string;
+  onOpen: (note: string) => void;
+}) {
+  if (!note) return null;
+
+  return (
+    <Button
+      type="button"
+      size="sm"
+      className="cursor-pointer"
+      aria-label={`Read proposal notes for ${referenceNumber}`}
+      aria-haspopup="dialog"
+      onClick={() => onOpen(note)}
+    >
+      READ
+      <ArrowUpRight
+        aria-hidden="true"
+        data-icon="inline-end"
+        strokeWidth={2.5}
+        strokeLinecap="square"
+        strokeLinejoin="miter"
+      />
+    </Button>
+  );
+}
 
 export default function TableBody({
   proposals,
@@ -79,14 +111,21 @@ export default function TableBody({
 }) {
   // Year filtering drives both the rows and the status totals.
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
+  const [activeNote, setActiveNote] = useState("");
+  const noteDialog = useRef<HTMLDialogElement>(null);
   const visibleProposals = proposalsInYear(proposals, selectedYear);
   const totals = statusTotals(visibleProposals);
+
+  function openNote(note: string) {
+    setActiveNote(note);
+    noteDialog.current?.showModal();
+  }
 
   const headerStyling = clsx(
     "px-4 py-4 text-left text-[13px] font-bold text-black uppercase whitespace-nowrap bg-white border-b border-r border-gray-200 sticky top-0 z-10",
   );
   const cellStyling = clsx(
-    "px-4 py-3 text-left text-sm text-black whitespace-nowrap border-b border-r border-gray-200 group-hover:bg-gray-50 transition-colors",
+    "px-4 py-3 text-sm text-black whitespace-nowrap border-b border-r border-gray-200 group-hover:bg-gray-50 transition-colors",
   );
 
   // Render the year selector, scrollable table and compact status totals.
@@ -119,6 +158,7 @@ export default function TableBody({
                     {column.heading}
                   </th>
                 ))}
+                <th className={headerStyling}>PROPOSAL NOTES</th>
               </tr>
             </thead>
             <tbody className="bg-white">
@@ -136,6 +176,13 @@ export default function TableBody({
                       {column.cell(proposal)}
                     </td>
                   ))}
+                  <td className={clsx(cellStyling, "text-center align-middle")}>
+                    <ProposalNoteButton
+                      note={proposal.proposalNotes}
+                      referenceNumber={proposal.referenceNumber}
+                      onOpen={openNote}
+                    />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -172,6 +219,28 @@ export default function TableBody({
           </div>
         </div>
       </div>
+      <dialog
+        ref={noteDialog}
+        aria-labelledby="proposal-note-title"
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-lg border bg-card p-6 text-card-foreground shadow-lg backdrop:bg-black/50"
+      >
+        <div className="flex items-center justify-between gap-4">
+          <h2 id="proposal-note-title" className="text-xl font-semibold">
+            Proposal Notes
+          </h2>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => noteDialog.current?.close()}
+          >
+            Close
+          </Button>
+        </div>
+        <p className="mt-4 text-sm wrap-anywhere whitespace-pre-wrap">
+          {activeNote}
+        </p>
+      </dialog>
     </>
   );
 }

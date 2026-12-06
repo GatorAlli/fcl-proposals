@@ -84,7 +84,7 @@ export default function TableBody({
   );
 
   const cellStyling = clsx(
-    "px-4 py-3 text-left text-sm text-black whitespace-nowrap border-b border-r border-gray-200 group-hover:bg-gray-50 transition-colors",
+    "px-4 py-3 text-sm text-black whitespace-nowrap border-b border-r border-gray-200 group-hover:bg-gray-50 transition-colors",
   );
 
   // Render the filtered proposals, access controls and year selector.
@@ -117,7 +117,7 @@ export default function TableBody({
               {visibleProposals.map((e, key) => (
                 <tr className="group hover:bg-gray-50" key={e.sl}>
                   <td className={cellStyling}>{key + 1}</td>
-                  <td className={cellStyling}>
+                  <td className={clsx(cellStyling, "text-center align-middle")}>
                     <Link
                       href={`/proposal_form/${e.sl}`}
                       className="inline-block rounded-lg bg-primary px-6 py-2 text-[13px] font-bold tracking-wide text-white uppercase transition-colors hover:bg-primary/90"
