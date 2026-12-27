@@ -43,15 +43,13 @@ export default async function Summary() {
       {/* Navbar */}
       <Navbar />
       {/* Main */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col p-6 md:p-10">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pt-4 pb-6 md:px-10 md:pb-10">
         <TableBody
           proposals={rows}
           currentYear={Number(currentProposalDate().slice(0, 4))}
           heading={
             <div>
-              <h1
-                className={`py-1 pr-4 text-[32px] text-black ${sora.className}`}
-              >
+              <h1 className={`pr-4 text-[32px] text-black ${sora.className}`}>
                 Proposal Workspace
               </h1>
               <p className="mt-1 text-[15px] font-medium text-black">

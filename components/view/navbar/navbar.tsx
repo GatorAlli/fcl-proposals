@@ -75,12 +75,9 @@ export default function Navbar() {
           </svg>
           <div className="flex min-w-0 flex-col justify-center border-l border-gray-200 py-0.5 pl-3">
             <span
-              className={`mb-1 truncate text-[13px] leading-none font-extrabold text-gray-900 sm:text-[15px] ${sora.className}`}
+              className={`truncate text-[13px] leading-none font-extrabold text-gray-900 sm:text-[15px] ${sora.className}`}
             >
               Felix Controls Limited
-            </span>
-            <span className="truncate text-[10px] leading-none font-semibold tracking-wide text-gray-500">
-              Proposal Workspace
             </span>
           </div>
         </Link>

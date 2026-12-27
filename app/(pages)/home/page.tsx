@@ -4,7 +4,7 @@ import { db } from "@/lib/drizzle/drizzle-index";
 import { proposals, users } from "@/lib/drizzle/schema";
 import { asc, eq } from "drizzle-orm";
 import TableBody from "./TableBody";
-import { Manrope } from "next/font/google";
+import { Sora, Manrope } from "next/font/google";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { canEditProposal } from "@/lib/drizzle/proposal-access";
@@ -12,6 +12,10 @@ import { currentProposalDate } from "@/lib/drizzle/proposal-date";
 
 export const metadata = { title: "Home" };
 
+const sora = Sora({
+  subsets: ["latin"],
+  weight: ["600"],
+});
 const manrope = Manrope({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
@@ -44,12 +48,15 @@ export default async function Home() {
         {/* header */}
         <div className="mb-4 flex shrink-0 flex-col items-start gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <h1 className="text-left text-[18px] font-normal tracking-wide text-black uppercase">
-              HELLO{" "}
-              <span className="font-extrabold">
-                {profile?.name?.trim() || "USER"}
-              </span>
+            <h1 className={`pr-4 text-[32px] text-black ${sora.className}`}>
+              Proposal Workspace
             </h1>
+            <p className="mt-1 text-[15px] font-medium text-black">
+              Hello{" "}
+              <span className="font-extrabold capitalize">
+                {profile?.name?.trim() || "User"}
+              </span>
+            </p>
           </div>
 
           <div className="flex items-center gap-3">
