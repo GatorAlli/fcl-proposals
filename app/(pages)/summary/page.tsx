@@ -1,9 +1,10 @@
 import Navbar from "@/components/view/navbar/navbar";
 import { requireUser } from "@/lib/betterAuth/session";
 import { db } from "@/lib/drizzle/drizzle-index";
-import { proposalValues, proposals } from "@/lib/drizzle/schema";
+import { proposalValues, proposals, users } from "@/lib/drizzle/schema";
+import { canViewProposal } from "@/lib/drizzle/proposal-access";
 import { currencyTotalsByProposal } from "@/lib/drizzle/proposal-summary";
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { currentProposalDate } from "@/lib/drizzle/proposal-date";
 import TableBody from "./TableBody";
 import { Sora, Manrope } from "next/font/google";
@@ -20,8 +21,15 @@ const manrope = Manrope({
 
 // Fetch every proposal and its per-currency value sums after checking the session; the table filters by year.
 export default async function Summary() {
-  await requireUser();
-  const [proposalRows, valueLines] = await Promise.all([
+  const user = await requireUser();
+  const [[profile], proposalRows, valueLines] = await Promise.all([
+    user.email
+      ? db
+          .select({ status: users.status })
+          .from(users)
+          .where(eq(users.email, user.email))
+          .limit(1)
+      : Promise.resolve([]),
     db.select().from(proposals).orderBy(asc(proposals.sl)),
     db
       .select({
@@ -32,10 +40,14 @@ export default async function Summary() {
       .from(proposalValues),
   ]);
   const totalsByProposal = currencyTotalsByProposal(valueLines);
-  const rows = proposalRows.map((proposal) => ({
-    ...proposal,
-    currencyTotals: totalsByProposal.get(proposal.sl) ?? {},
-  }));
+  const role = profile?.status ?? "";
+  // Filter on the server so hidden proposals never reach a non-admin's browser.
+  const rows = proposalRows
+    .filter((proposal) => canViewProposal(role, proposal.proposalManagerAccess))
+    .map((proposal) => ({
+      ...proposal,
+      currencyTotals: totalsByProposal.get(proposal.sl) ?? {},
+    }));
   return (
     <div
       className={`flex h-dvh min-h-0 flex-col overflow-hidden bg-muted [&>nav]:shrink-0 ${manrope.className}`}
@@ -43,9 +55,10 @@ export default async function Summary() {
       {/* Navbar */}
       <Navbar />
       {/* Main */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pt-4 pb-6 md:px-10 md:pb-10">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 pt-4 pb-6 md:px-10 md:pb-10">
         <TableBody
           proposals={rows}
+          isAdmin={role === "admin"}
           currentYear={Number(currentProposalDate().slice(0, 4))}
           heading={
             <div>

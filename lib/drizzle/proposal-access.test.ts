@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canEditProposal } from "./proposal-access";
+import { canEditProposal, canViewProposal } from "./proposal-access";
 import { readProposalValues } from "./proposal-values";
 
 function validForm() {
@@ -111,4 +111,12 @@ test("Finalization Date is optional but must be a real date", () => {
   const result = readProposalValues(form, "Current user");
   assert.ok(result.ok);
   assert.equal(result.values.finalizationDate, "2026-01-30");
+});
+
+test("only admins can see a revoked proposal", () => {
+  assert.equal(canViewProposal("admin", false), true);
+  for (const status of ["proposal", "guest", "", null, undefined]) {
+    assert.equal(canViewProposal(status, false), false);
+    assert.equal(canViewProposal(status, true), true);
+  }
 });

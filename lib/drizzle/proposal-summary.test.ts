@@ -5,6 +5,7 @@ import {
   proposalsInYear,
   selectableYears,
   statusTotals,
+  userStatusTotals,
 } from "./proposal-summary";
 
 const rows = [
@@ -53,6 +54,23 @@ test("status totals count each status and add exact BDT cents", () => {
     { status: "Others", count: 0, totalBdt: "0.00" },
   ]);
   assert.equal(statusTotals([]).length, 4);
+});
+
+test("user totals group each creator's proposals by status", () => {
+  const report = userStatusTotals([
+    { createdBy: "Rahim", projectStatus: "Current", valueBdt: "100.10" },
+    { createdBy: "Karim", projectStatus: "Lost", valueBdt: null },
+    { createdBy: "Rahim", projectStatus: "Current", valueBdt: "0.20" },
+    { createdBy: "Rahim", projectStatus: "Others", valueBdt: "5.00" },
+  ]);
+  assert.deepEqual(
+    report.map(({ user, totals }) => [user, ...totals.map((t) => t.totalBdt)]),
+    [
+      ["Karim", "0.00", "0.00", "0.00", "0.00"],
+      ["Rahim", "100.30", "0.00", "0.00", "5.00"],
+    ],
+  );
+  assert.deepEqual(userStatusTotals([]), []);
 });
 
 test("currencyTotalsByProposal sums each proposal's lines per currency", () => {

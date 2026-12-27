@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/betterAuth/session";
 import { db } from "@/lib/drizzle/drizzle-index";
 import { users } from "@/lib/drizzle/schema";
 import { eq } from "drizzle-orm";
-import { redirect } from "next/navigation";
+import { canEditProposal } from "@/lib/drizzle/proposal-access";
 import { getProposalDatalists } from "@/lib/drizzle/proposal-datalists";
 import SettingsLists from "./SettingsLists";
 import { Manrope } from "next/font/google";
@@ -17,7 +17,7 @@ const manrope = Manrope({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-// Only admins can load the editable client and system lists.
+// Everyone sees the client and system lists; guests read them, only admins see users.
 export default async function Settings() {
   const user = await requireUser();
   const [profile] = user.email
@@ -27,17 +27,19 @@ export default async function Settings() {
         .where(eq(users.email, user.email))
         .limit(1)
     : [];
-  if (profile?.status !== "admin") redirect("/home");
+  const role = profile?.status ?? "";
 
   const [datalists, managedUsers] = await Promise.all([
     getProposalDatalists(),
-    listManagedUsers(user.id),
+    role === "admin" ? listManagedUsers(user.id) : null,
   ]);
   return (
     <div className={`min-h-screen ${manrope.className}`}>
       <Navbar />
-      <SettingsLists {...datalists} />
-      <UsersTable users={managedUsers} currentUserId={user.id} />
+      <SettingsLists {...datalists} canEdit={canEditProposal(role, true)} />
+      {managedUsers && (
+        <UsersTable users={managedUsers} currentUserId={user.id} />
+      )}
     </div>
   );
 }

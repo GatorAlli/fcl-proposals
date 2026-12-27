@@ -7,7 +7,10 @@ import TableBody from "./TableBody";
 import { Sora, Manrope } from "next/font/google";
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { canEditProposal } from "@/lib/drizzle/proposal-access";
+import {
+  canEditProposal,
+  canViewProposal,
+} from "@/lib/drizzle/proposal-access";
 import { currentProposalDate } from "@/lib/drizzle/proposal-date";
 
 export const metadata = { title: "Home" };
@@ -21,7 +24,7 @@ const manrope = Manrope({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-// Loads the signed-in profile and proposals; the client table handles filtering.
+// Loads the signed-in profile and proposals; the client table filters by year.
 export default async function Home() {
   const user = await requireUser();
   const [[profile], proposalRows] = await Promise.all([
@@ -35,6 +38,10 @@ export default async function Home() {
     db.select().from(proposals).orderBy(asc(proposals.sl)),
   ]);
   const role = profile?.status ?? "";
+  // Filter on the server so hidden proposals never reach a non-admin's browser.
+  const visibleRows = proposalRows.filter((row) =>
+    canViewProposal(role, row.proposalManagerAccess),
+  );
 
   return (
     <div
@@ -74,7 +81,7 @@ export default async function Home() {
 
         {/* Table*/}
         <TableBody
-          proposals={proposalRows}
+          proposals={visibleRows}
           role={role}
           currentYear={Number(currentProposalDate().slice(0, 4))}
         />

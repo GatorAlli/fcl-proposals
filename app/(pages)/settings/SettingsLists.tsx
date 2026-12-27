@@ -151,14 +151,50 @@ function SuggestionList({
   );
 }
 
-// Display the two suggestion editors using the same list component.
+// The same card without any controls, for users who cannot edit.
+function ReadOnlyList({
+  kind,
+  title,
+  initialValues,
+}: {
+  kind: DatalistKind;
+  title: string;
+  initialValues: string[];
+}) {
+  return (
+    <section
+      className="w-full min-w-0 rounded-lg border bg-card p-5 sm:p-6"
+      aria-labelledby={`${kind}-heading`}
+    >
+      <h2 id={`${kind}-heading`} className="text-[1.21em] font-extrabold">
+        {title}
+      </h2>
+      {initialValues.length ? (
+        <ol className="mt-4 list-inside list-decimal space-y-2 rounded-lg border px-4 py-4 wrap-break-word">
+          {initialValues.map((value) => (
+            <li key={value}>{value}</li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-4 text-sm text-muted-foreground">
+          No {title.toLowerCase()} added.
+        </p>
+      )}
+    </section>
+  );
+}
+
+// Display the two suggestion lists, as editors only for users who may change them.
 export default function SettingsLists({
   clientSuggestions,
   systemSuggestions,
+  canEdit,
 }: {
   clientSuggestions: string[];
   systemSuggestions: string[];
+  canEdit: boolean;
 }) {
+  const List = canEdit ? SuggestionList : ReadOnlyList;
   return (
     <div className="p-4">
       <section
@@ -171,13 +207,13 @@ export default function SettingsLists({
         >
           Datalist Elements
         </h1>
-        <SuggestionList
+        <List
           kind="clients"
           title="Clients"
           itemLabel="Client"
           initialValues={clientSuggestions}
         />
-        <SuggestionList
+        <List
           kind="systems"
           title="Systems"
           itemLabel="System"

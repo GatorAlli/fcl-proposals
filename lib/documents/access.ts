@@ -4,7 +4,10 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/drizzle/drizzle-index";
 import { proposals, users } from "@/lib/drizzle/schema";
-import { canEditProposal } from "@/lib/drizzle/proposal-access";
+import {
+  canEditProposal,
+  canViewProposal,
+} from "@/lib/drizzle/proposal-access";
 
 export function parseProposalId(value: string) {
   if (!/^[1-9]\d*$/.test(value)) return null;
@@ -17,7 +20,7 @@ export function hasDocumentOrigin(request: Request) {
   return request.headers.get("origin") === expected;
 }
 
-// Any signed-in user may download; changing documents needs edit permission.
+// Any signed-in user who can see the proposal may download; changes need edit permission.
 export async function documentAccess(
   proposalId: number,
   editing: boolean,
@@ -33,26 +36,26 @@ export async function documentAccess(
       status: 401,
       message: "Your session expired. Please sign in again.",
     };
-  const [proposal] = await db
-    .select({ editable: proposals.proposalManagerAccess })
-    .from(proposals)
-    .where(eq(proposals.sl, proposalId))
-    .limit(1);
-  if (!proposal)
-    return { ok: false as const, status: 404, message: "Proposal not found." };
-  if (editing) {
-    const [profile] = await db
+  const [[proposal], [profile]] = await Promise.all([
+    db
+      .select({ editable: proposals.proposalManagerAccess })
+      .from(proposals)
+      .where(eq(proposals.sl, proposalId))
+      .limit(1),
+    db
       .select({ status: users.status })
       .from(users)
       .where(eq(users.email, session.user.email))
-      .limit(1);
-    if (!canEditProposal(profile?.status, proposal.editable)) {
-      return {
-        ok: false as const,
-        status: 403,
-        message: "You cannot change this proposal's documents.",
-      };
-    }
+      .limit(1),
+  ]);
+  if (!proposal || !canViewProposal(profile?.status, proposal.editable))
+    return { ok: false as const, status: 404, message: "Proposal not found." };
+  if (editing && !canEditProposal(profile?.status, proposal.editable)) {
+    return {
+      ok: false as const,
+      status: 403,
+      message: "You cannot change this proposal's documents.",
+    };
   }
   return { ok: true as const, user: session.user };
 }

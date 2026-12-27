@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/betterAuth/session";
 import { db } from "@/lib/drizzle/drizzle-index";
+import { canEditProposal } from "@/lib/drizzle/proposal-access";
 import { clients, systems, users } from "@/lib/drizzle/schema";
 import {
   readDatalistValues,
@@ -20,10 +21,11 @@ export async function saveDatalist(kind: DatalistKind, input: string[]) {
         .where(eq(users.email, user.email))
         .limit(1)
     : [];
-  if (profile?.status !== "admin") {
+  if (!canEditProposal(profile?.status, true)) {
     return {
       ok: false,
-      message: "Only admins can change Proposal Form suggestions.",
+      message:
+        "You do not have permission to change Proposal Form suggestions.",
     };
   }
   if (kind !== "clients" && kind !== "systems") {

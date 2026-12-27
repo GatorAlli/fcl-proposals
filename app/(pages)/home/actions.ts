@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/betterAuth/session";
 import { db } from "@/lib/drizzle/drizzle-index";
 import { proposals, users } from "@/lib/drizzle/schema";
 
-// Checks admin permission, validates the batch and saves proposal editing access.
+// Checks admin permission, validates the batch and saves proposal access.
 export async function saveProposalManagerAccess(
   changes: { proposalId: number; access: boolean }[],
 ) {
@@ -22,7 +22,7 @@ export async function saveProposalManagerAccess(
   if (profile?.status !== "admin") {
     return {
       ok: false,
-      message: "Only admins can change proposal editing access.",
+      message: "Only admins can change proposal access.",
     };
   }
   if (
@@ -69,13 +69,13 @@ export async function saveProposalManagerAccess(
       revalidatePath(`/proposal_form/${proposalId}`);
     return {
       ok: true,
-      message: "Proposal editing access saved.",
+      message: "Proposal access saved.",
     };
   } catch (error) {
     console.error("Unable to change proposal access", error);
     return {
       ok: false,
-      message: "Could not save editing access. Please refresh and try again.",
+      message: "Could not save proposal access. Please refresh and try again.",
     };
   }
 }

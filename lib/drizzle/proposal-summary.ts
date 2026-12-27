@@ -45,6 +45,26 @@ export function statusTotals(
   });
 }
 
+export type UserReportRow = {
+  user: string;
+  totals: StatusTotal[];
+};
+
+// One entry per creator name saved on the proposals, sorted by name.
+export function userStatusTotals(
+  rows: Pick<Proposal, "createdBy" | "projectStatus" | "valueBdt">[],
+): UserReportRow[] {
+  const byUser = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const userRows = byUser.get(row.createdBy);
+    if (userRows) userRows.push(row);
+    else byUser.set(row.createdBy, [row]);
+  }
+  return [...byUser]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([user, userRows]) => ({ user, totals: statusTotals(userRows) }));
+}
+
 // Summary value columns, in spreadsheet order, with their header labels.
 export const summaryCurrencyColumns: { currency: Currency; label: string }[] = [
   { currency: "USD", label: "USD" },

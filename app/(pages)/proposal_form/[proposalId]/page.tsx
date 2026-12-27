@@ -9,6 +9,7 @@ import {
   proposalDocuments,
   proposalValues,
 } from "@/lib/drizzle/schema";
+import { canViewProposal } from "@/lib/drizzle/proposal-access";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 
@@ -31,14 +32,28 @@ export default async function ProposalDetails({
   )
     notFound();
 
-  const [proposal] = await db
-    .select()
-    .from(proposals)
-    .where(eq(proposals.sl, Number(proposalId)))
-    .limit(1);
-  if (!proposal) notFound();
+  const [[proposal], [profile]] = await Promise.all([
+    db
+      .select()
+      .from(proposals)
+      .where(eq(proposals.sl, Number(proposalId)))
+      .limit(1),
+    user.email
+      ? db
+          .select({ name: users.name, status: users.status })
+          .from(users)
+          .where(eq(users.email, user.email))
+          .limit(1)
+      : Promise.resolve([]),
+  ]);
+  // A hidden proposal looks exactly like one that does not exist.
+  if (
+    !proposal ||
+    !canViewProposal(profile?.status, proposal.proposalManagerAccess)
+  )
+    notFound();
 
-  const [valueLines, documents, [profile], datalists] = await Promise.all([
+  const [valueLines, documents, datalists] = await Promise.all([
     db
       .select({
         description: proposalValues.description,
@@ -58,13 +73,6 @@ export default async function ProposalDetails({
       .from(proposalDocuments)
       .where(eq(proposalDocuments.proposalId, proposal.sl))
       .orderBy(proposalDocuments.createdAt),
-    user.email
-      ? db
-          .select({ name: users.name, status: users.status })
-          .from(users)
-          .where(eq(users.email, user.email))
-          .limit(1)
-      : Promise.resolve([]),
     getProposalDatalists(),
   ]);
 

@@ -5,6 +5,7 @@ import type { Proposal } from "@/lib/drizzle/schema";
 import { clsx } from "clsx";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight } from "lucide-react";
+import { projectStatuses } from "@/lib/drizzle/project-status";
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import YearSelect from "@/components/view/year-select";
@@ -14,7 +15,9 @@ import {
   selectableYears,
   statusTotals,
   summaryCurrencyColumns,
+  userStatusTotals,
   type CurrencyTotals,
+  type StatusTotal,
 } from "@/lib/drizzle/proposal-summary";
 
 type SummaryProposal = Proposal & { currencyTotals: CurrencyTotals };
@@ -118,21 +121,56 @@ function ProposalNoteButton({
   );
 }
 
+function StatusTotalsBar({
+  totals,
+  label,
+}: {
+  totals: StatusTotal[];
+  label: string;
+}) {
+  return (
+    <div
+      className="h-10 w-max max-w-full min-w-0 shrink [scrollbar-width:thin] overflow-x-auto overflow-y-hidden rounded-lg border border-input bg-white focus-visible:outline-2 focus-visible:outline-ring"
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+    >
+      <div className="flex h-full w-max items-center divide-x divide-border text-sm whitespace-nowrap">
+        {totals.map(({ status, count, totalBdt }) => (
+          <div key={status} className="flex shrink-0 items-center gap-2 px-4">
+            <span className="font-semibold">{status}</span>
+            <span className="text-muted-foreground">({count})</span>
+            <span className="tabular-nums">{formatMoney(totalBdt)} BDT</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function TableBody({
   proposals,
   currentYear,
+  isAdmin,
   heading,
 }: {
   proposals: SummaryProposal[];
   currentYear: number;
+  isAdmin: boolean;
   heading: ReactNode;
 }) {
-  // Year filtering drives both the rows and the status totals.
+  // Year filtering drives the rows, the status totals and the user report.
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
   const [activeNote, setActiveNote] = useState("");
   const noteDialog = useRef<HTMLDialogElement>(null);
   const visibleProposals = proposalsInYear(proposals, selectedYear);
-  const totals = statusTotals(visibleProposals);
+  // Totals without hidden projects match what non-admins see.
+  const totals = statusTotals(
+    visibleProposals.filter((p) => p.proposalManagerAccess),
+  );
+  const hasHidden =
+    isAdmin && visibleProposals.some((p) => !p.proposalManagerAccess);
+  const userReport = userStatusTotals(visibleProposals);
   // Show only currencies used by at least one visible proposal.
   const valueColumns: Column[] = currencyColumns.filter(({ currency }) =>
     visibleProposals.some((p) => p.currencyTotals[currency] !== undefined),
@@ -152,134 +190,215 @@ export default function TableBody({
     "h-12 px-4 py-2 text-sm text-black whitespace-nowrap border-b border-r border-gray-200 group-hover:bg-gray-50 transition-colors",
   );
 
-  // Render the year selector, scrollable table and compact status totals.
+  // The proposal table fills the first screen; the user report follows on page scroll.
   return (
     <>
-      <div className="mb-6 flex shrink-0 flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        {heading}
-        {/* Filter the original list so switching years restores the matching proposals. */}
-        <YearSelect
-          value={selectedYear}
-          years={selectableYears(currentYear)}
-          onChange={setSelectedYear}
-          className="shrink-0"
-        />
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm">
-        <div className="h-1.5 w-full shrink-0 bg-primary" />
+      <div className="flex h-full min-w-0 flex-col">
+        {/* Status totals share a row with the year filter. With hidden projects the totals
+            move below the table and the filter moves up beside the subtitle. The filter
+            stays mounted so it keeps focus when the year changes the layout. */}
         <div
-          className="table-scroll min-h-0 w-full flex-1 overflow-auto focus-visible:outline-2 focus-visible:outline-ring"
-          role="region"
-          aria-label="Proposal summary table"
-          tabIndex={0}
+          className={cn(
+            "grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4",
+            hasHidden ? "pb-5" : "pb-4",
+          )}
         >
-          <table className="w-full border-collapse text-left">
-            {/* Two header rows: VALUE groups the per-currency columns; the rest span both rows. */}
-            <thead className="sticky top-0 z-10 bg-white">
-              <tr>
-                <th className={headerStyling} rowSpan={headerRows}>
-                  SL
-                </th>
-                {leadingColumns.map((column) => (
-                  <th
-                    className={headerStyling}
-                    key={column.heading}
-                    rowSpan={headerRows}
-                  >
-                    {column.heading}
-                  </th>
-                ))}
-                {valueColumns.length > 0 && (
-                  <th
-                    className={cn(headerStyling, "text-center")}
-                    colSpan={valueColumns.length}
-                    scope="colgroup"
-                  >
-                    VALUE
-                  </th>
-                )}
-                {trailingColumns.map((column) => (
-                  <th
-                    className={headerStyling}
-                    key={column.heading}
-                    rowSpan={headerRows}
-                  >
-                    {column.heading}
-                  </th>
-                ))}
-                <th className={headerStyling} rowSpan={headerRows}>
-                  PROPOSAL NOTES
-                </th>
-              </tr>
-              {valueColumns.length > 0 && (
+          <div className={cn("min-w-0", !hasHidden && "col-span-2 mb-6")}>
+            {heading}
+          </div>
+          {!hasHidden && (
+            <StatusTotalsBar
+              totals={totals}
+              label="Proposal totals in BDT for selected year"
+            />
+          )}
+          {/* Filter the original list so switching years restores the matching proposals. */}
+          <YearSelect
+            value={selectedYear}
+            years={selectableYears(currentYear)}
+            onChange={setSelectedYear}
+            // Centres the taller filter on the subtitle line.
+            className={hasHidden ? "-mb-2" : undefined}
+          />
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm">
+          <div className="h-1.5 w-full shrink-0 bg-primary" />
+          <div
+            className="table-scroll min-h-0 w-full flex-1 overflow-auto focus-visible:outline-2 focus-visible:outline-ring"
+            role="region"
+            aria-label="Proposal summary table"
+            tabIndex={0}
+          >
+            <table className="w-full border-collapse text-left">
+              {/* Two header rows: VALUE groups the per-currency columns; the rest span both rows. */}
+              <thead className="sticky top-0 z-10 bg-white">
                 <tr>
-                  {valueColumns.map((column) => (
+                  <th className={headerStyling} rowSpan={headerRows}>
+                    SL
+                  </th>
+                  {leadingColumns.map((column) => (
                     <th
-                      className={cn(headerStyling, "text-center")}
+                      className={headerStyling}
                       key={column.heading}
+                      rowSpan={headerRows}
                     >
                       {column.heading}
                     </th>
                   ))}
-                </tr>
-              )}
-            </thead>
-            <tbody className="bg-white">
-              {visibleProposals.map((proposal, index) => (
-                <tr className="group hover:bg-gray-50" key={proposal.sl}>
-                  <td className={cellStyling}>{index + 1}</td>
-                  {bodyColumns.map((column) => (
-                    <td
-                      key={column.heading}
-                      className={clsx(
-                        cellStyling,
-                        column.numeric && "tabular-nums",
-                      )}
+                  {valueColumns.length > 0 && (
+                    <th
+                      className={cn(headerStyling, "text-center")}
+                      colSpan={valueColumns.length}
+                      scope="colgroup"
                     >
-                      {column.cell(proposal)}
-                    </td>
+                      VALUE
+                    </th>
+                  )}
+                  {trailingColumns.map((column) => (
+                    <th
+                      className={headerStyling}
+                      key={column.heading}
+                      rowSpan={headerRows}
+                    >
+                      {column.heading}
+                    </th>
                   ))}
-                  <td className={clsx(cellStyling, "text-center align-middle")}>
-                    <ProposalNoteButton
-                      note={proposal.proposalNotes}
-                      referenceNumber={proposal.referenceNumber}
-                      onOpen={openNote}
-                    />
-                  </td>
+                  <th className={headerStyling} rowSpan={headerRows}>
+                    PROPOSAL NOTES
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {visibleProposals.length === 0 && (
-            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-              No proposals for this year yet.
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="flex min-w-0 shrink-0 items-center gap-4 pt-4">
-        <div
-          className="h-10 w-max min-w-0 shrink [scrollbar-width:thin] overflow-x-auto overflow-y-hidden rounded-lg border border-input bg-white focus-visible:outline-2 focus-visible:outline-ring"
-          role="region"
-          aria-label="Proposal totals in BDT for selected year"
-          tabIndex={0}
-        >
-          <div className="flex h-full w-max items-center divide-x divide-border text-sm whitespace-nowrap">
-            {totals.map(({ status, count, totalBdt }) => (
-              <div
-                key={status}
-                className="flex shrink-0 items-center gap-2 px-4"
-              >
-                <span className="font-semibold">{status}</span>
-                <span className="text-muted-foreground">({count})</span>
-                <span className="tabular-nums">
-                  {formatMoney(totalBdt)} BDT
-                </span>
-              </div>
-            ))}
+                {valueColumns.length > 0 && (
+                  <tr>
+                    {valueColumns.map((column) => (
+                      <th
+                        className={cn(headerStyling, "text-center")}
+                        key={column.heading}
+                      >
+                        {column.heading}
+                      </th>
+                    ))}
+                  </tr>
+                )}
+              </thead>
+              <tbody className="bg-white">
+                {visibleProposals.map((proposal, index) => {
+                  const rowStyling = cn(
+                    cellStyling,
+                    isAdmin &&
+                      !proposal.proposalManagerAccess &&
+                      "bg-red-100 group-hover:bg-red-200",
+                  );
+                  return (
+                    <tr className="group" key={proposal.sl}>
+                      <td className={rowStyling}>{index + 1}</td>
+                      {bodyColumns.map((column) => (
+                        <td
+                          key={column.heading}
+                          className={clsx(
+                            rowStyling,
+                            column.numeric && "tabular-nums",
+                          )}
+                        >
+                          {column.cell(proposal)}
+                        </td>
+                      ))}
+                      <td
+                        className={clsx(rowStyling, "text-center align-middle")}
+                      >
+                        <ProposalNoteButton
+                          note={proposal.proposalNotes}
+                          referenceNumber={proposal.referenceNumber}
+                          onOpen={openNote}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {visibleProposals.length === 0 && (
+              <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                No proposals for this year yet.
+              </p>
+            )}
           </div>
         </div>
+        {hasHidden && (
+          <div className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 pt-3">
+            <span className="text-sm font-semibold">
+              Without hidden projects
+            </span>
+            <StatusTotalsBar
+              totals={totals}
+              label="Proposal totals in BDT without hidden projects"
+            />
+            <span className="text-sm font-semibold">With hidden projects</span>
+            <StatusTotalsBar
+              totals={statusTotals(visibleProposals)}
+              label="Proposal totals in BDT with hidden projects, admin only"
+            />
+          </div>
+        )}
       </div>
+      <section aria-labelledby="user-report-title" className="mt-4">
+        <h2
+          id="user-report-title"
+          className="mb-4 text-xl font-semibold text-black"
+        >
+          User Report
+        </h2>
+        {hasHidden && (
+          <p className="-mt-3 mb-3 text-sm text-muted-foreground">
+            Includes hidden projects. Only admins see these figures.
+          </p>
+        )}
+        <div className="overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm">
+          <div className="h-1.5 w-full bg-primary" />
+          <div
+            className="table-scroll w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+            role="region"
+            aria-label="User report table, totals in BDT"
+            tabIndex={0}
+          >
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr>
+                  <th className={headerStyling} scope="col">
+                    USER
+                  </th>
+                  {projectStatuses.map((status) => (
+                    <th className={headerStyling} key={status} scope="col">
+                      {status} (BDT)
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {userReport.map(({ user, totals: userTotals }) => (
+                  <tr className="group hover:bg-gray-50" key={user}>
+                    <th className={cellStyling} scope="row">
+                      {user}
+                    </th>
+                    {userTotals.map(({ status, totalBdt }) => (
+                      <td
+                        className={clsx(cellStyling, "tabular-nums")}
+                        key={status}
+                      >
+                        {formatMoney(totalBdt)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {userReport.length === 0 && (
+              <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                No user activity for this year yet.
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
       <dialog
         ref={noteDialog}
         aria-labelledby="proposal-note-title"

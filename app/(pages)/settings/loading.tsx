@@ -6,7 +6,7 @@ const manrope = Manrope({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-// Shown immediately on navigation while the Settings lists and users load.
+// Shown immediately on navigation while Settings loads.
 export default function SettingsLoading() {
   return (
     <div className={`min-h-screen ${manrope.className}`}>
@@ -34,13 +34,6 @@ export default function SettingsLoading() {
               </div>
             ))}
           </div>
-        </div>
-        {/* Users table */}
-        <div className="mx-4 mb-4 flex flex-col gap-6 rounded-lg border bg-card p-5 sm:p-6">
-          <div className="loading-shimmer h-8 w-28 rounded-sm" />
-          {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="loading-shimmer h-8 rounded-sm" />
-          ))}
         </div>
       </div>
     </div>

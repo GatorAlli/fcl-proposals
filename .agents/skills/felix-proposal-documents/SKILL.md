@@ -20,7 +20,7 @@ Paths below are relative to the repository root. Files are stored locally; no ob
 
 - Save the proposal before uploading its files. Stream raw file bytes through the Node.js route; keep large files out of Server Action payloads.
 - The browser sends the encoded file name, declared size and content type. Validate them server-side; the stream must also enforce actual size. The current maximum is 300 MiB (`300 * 1024 * 1024`), displayed as 300 MB.
-- Uploads and deletions require same-origin requests and proposal-edit permission. Downloads require only a valid session, so a revoked proposal manager can still download. Recheck editing access after a long upload before committing metadata.
+- Uploads and deletions require same-origin requests and proposal-edit permission. Downloads require a valid session and `canViewProposal`: revoked proposals return 404 to everyone but admins. Recheck editing access after a long upload before committing metadata.
 - `proposal_documents` holds metadata; bytes live under `.local/documents/proposals/<proposalId>/<uuid>`. Proposals have one flat document list; there are no supplier attachments.
 - Lock the proposal row when inserting upload metadata. Never derive storage paths from the client file name.
 - If metadata insertion or a post-upload access check fails, remove the completed file. Keep the existing cleanup path active on early returns.

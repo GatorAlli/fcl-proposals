@@ -7,6 +7,7 @@ import Link from "next/link";
 import { formatMoney } from "@/lib/format-money";
 import type { Proposal } from "@/lib/drizzle/schema";
 import { clsx } from "clsx";
+import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import YearSelect from "@/components/view/year-select";
@@ -73,7 +74,7 @@ export default function TableBody({
           router.refresh();
         }
       } catch {
-        setAccessMessage("Could not save editing access. Please try again.");
+        setAccessMessage("Could not save proposal access. Please try again.");
         setAccessError(true);
       }
     });
@@ -114,51 +115,64 @@ export default function TableBody({
               </tr>
             </thead>
             <tbody className="bg-white">
-              {visibleProposals.map((e, key) => (
-                <tr className="group hover:bg-gray-50" key={e.sl}>
-                  <td className={cellStyling}>{key + 1}</td>
-                  <td className={clsx(cellStyling, "text-center align-middle")}>
-                    <Link
-                      href={`/proposal_form/${e.sl}`}
-                      className="inline-block rounded-lg bg-primary px-6 py-2 text-[13px] font-bold tracking-wide text-white uppercase transition-colors hover:bg-primary/90"
+              {visibleProposals.map((e, key) => {
+                // Saved state only: unsaved checkbox changes do not hide anything yet.
+                const rowStyling = cn(
+                  cellStyling,
+                  isAdmin &&
+                    !e.proposalManagerAccess &&
+                    "bg-red-100 group-hover:bg-red-200",
+                );
+                return (
+                  <tr className="group" key={e.sl}>
+                    <td className={rowStyling}>{key + 1}</td>
+                    <td
+                      className={clsx(rowStyling, "text-center align-middle")}
                     >
-                      VIEW
-                    </Link>
-                  </td>
-                  <td className={cellStyling}>
-                    <span className="font-extrabold text-black">
-                      {e.createdBy}
-                    </span>
-                  </td>
-                  <td className={`${cellStyling} font-bold text-black`}>
-                    {e.referenceNumber}
-                  </td>
-                  <td className={cellStyling}>
-                    <ProjectStatusBadge
-                      status={e.projectStatus}
-                      otherText={e.projectStatusOther}
-                    />
-                  </td>
-                  <td className={cellStyling}>{e.endUser}</td>
-                  <td className={cellStyling}>{e.projectName}</td>
-                  <td className={cellStyling}>{e.clientName}</td>
-                  <td className={clsx(cellStyling, "text-left tabular-nums")}>
-                    {formatMoney(e.valueBdt)}
-                  </td>
-                  {isAdmin && (
-                    <td className={cellStyling}>
-                      <Checkbox
-                        checked={
-                          !(pendingAccess[e.sl] ?? e.proposalManagerAccess)
-                        }
-                        disabled={isSavingAccess}
-                        aria-label={`Revoke access for ${e.referenceNumber}`}
-                        onCheckedChange={(checked) => changeAccess(e, checked)}
+                      <Link
+                        href={`/proposal_form/${e.sl}`}
+                        className="inline-block rounded-lg bg-primary px-6 py-2 text-[13px] font-bold tracking-wide text-white uppercase transition-colors hover:bg-primary/90"
+                      >
+                        VIEW
+                      </Link>
+                    </td>
+                    <td className={rowStyling}>
+                      <span className="font-extrabold text-black">
+                        {e.createdBy}
+                      </span>
+                    </td>
+                    <td className={`${rowStyling} font-bold text-black`}>
+                      {e.referenceNumber}
+                    </td>
+                    <td className={rowStyling}>
+                      <ProjectStatusBadge
+                        status={e.projectStatus}
+                        otherText={e.projectStatusOther}
                       />
                     </td>
-                  )}
-                </tr>
-              ))}
+                    <td className={rowStyling}>{e.endUser}</td>
+                    <td className={rowStyling}>{e.projectName}</td>
+                    <td className={rowStyling}>{e.clientName}</td>
+                    <td className={clsx(rowStyling, "text-left tabular-nums")}>
+                      {formatMoney(e.valueBdt)}
+                    </td>
+                    {isAdmin && (
+                      <td className={rowStyling}>
+                        <Checkbox
+                          checked={
+                            !(pendingAccess[e.sl] ?? e.proposalManagerAccess)
+                          }
+                          disabled={isSavingAccess}
+                          aria-label={`Revoke access for ${e.referenceNumber}`}
+                          onCheckedChange={(checked) =>
+                            changeAccess(e, checked)
+                          }
+                        />
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           {visibleProposals.length === 0 && (
