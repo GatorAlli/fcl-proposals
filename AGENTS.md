@@ -202,7 +202,10 @@ Paths above are relative to this repository. Read the relevant source files; ski
 │   │   └── validation.ts                    # Role labels and managed-user types
 │   └── utils.ts                             # Re-exports cn()
 ├── public/                                   # Static assets (logo, default Next.js icons)
-├── scripts/create-user.ts                   # CLI: provision an initial admin user directly
+├── scripts/                                 # CLI and production deployment scripts
+│   ├── create-user.ts                       # CLI: provision an initial admin user directly
+│   └── deploy-cpanel.sh                     # Build, migrate and restart the private Namecheap app worktree
+├── .cpanel.yml                             # cPanel Git Version Control deployment task
 ├── .gitignore                             # Git ignore rules (includes /.local/ document uploads)
 ├── .prettierignore                          # Paths Prettier skips
 ├── .prettierrc                              # Prettier config (Tailwind plugin, tailwindFunctions)
