@@ -4,7 +4,7 @@ set -eo pipefail
 # cPanel deployment hooks can inherit Git-specific environment variables.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
 
-REPO="$HOME/repositories/fcl-proposals"
+REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 APP="$HOME/apps/fcl-proposals"
 ACTIVATE="$HOME/nodevenv/apps/fcl-proposals/24/bin/activate"
 
@@ -25,6 +25,10 @@ if git -C "$REPO" ls-tree -r --name-only "$COMMIT" |
   exit 1
 fi
 
+# The cPanel clone and the production worktree can have separate Git object stores.
+if ! git -C "$APP" cat-file -e "$COMMIT^{commit}" 2>/dev/null; then
+  git -C "$APP" fetch --no-tags "$REPO" "$COMMIT"
+fi
 git -C "$APP" checkout --detach --force "$COMMIT"
 source "$ACTIVATE"
 cd "$APP"

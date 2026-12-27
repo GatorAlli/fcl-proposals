@@ -1,4 +1,4 @@
 ---
 deployment:
   tasks:
-    - /bin/bash "$HOME/repositories/fcl-proposals/scripts/deploy-cpanel.sh"
+    - /bin/bash ./scripts/deploy-cpanel.sh
