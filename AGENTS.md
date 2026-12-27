@@ -218,6 +218,8 @@ Paths above are relative to this repository. Read the relevant source files; ski
 ├── eslint.config.mjs                        # ESLint flat config (next core-web-vitals + ts)
 ├── next.config.ts                           # Next.js config (experimental cpu setting)
 ├── package.json                             # Dependencies and npm scripts
+├── pnpm-lock.yaml                           # pnpm dependency lockfile
+├── pnpm-workspace.yaml                      # pnpm workspace and build approvals
 ├── postcss.config.mjs                       # PostCSS config (Tailwind plugin)
 ├── server.js                                # Custom production HTTP server entry
 ├── skills-lock.json                         # Installed-skill versions/hashes for `npx skills`
