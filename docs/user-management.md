@@ -28,6 +28,10 @@ and outstanding password tokens. Proposals, documents, and author attribution st
 intact. Self-removal and last-admin removal are rejected. No database migration
 is required. Other tools that edit profiles directly must honor the same lock.
 
+Admins can rename themselves, guests, and proposal managers, not other admins.
+Renaming updates the login and the profile together; existing proposals keep the
+name they were saved with.
+
 Configure these server environment variables:
 
 - `RESEND_API_KEY`: Resend API key with sending access.

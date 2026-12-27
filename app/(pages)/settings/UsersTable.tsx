@@ -7,9 +7,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   accessLabels,
+  canRenameUser,
   type ManagedUser,
 } from "@/lib/user-management/validation";
-import { inviteUser, removeUser, resendUserInvitation } from "./user-actions";
+import EditableName from "./EditableName";
+import {
+  inviteUser,
+  removeUser,
+  renameUser,
+  resendUserInvitation,
+} from "./user-actions";
 
 export default function UsersTable({
   users,
@@ -155,13 +162,18 @@ export default function UsersTable({
             {users.map((user) => (
               <tr key={user.id} className="border-b last:border-0">
                 <td className="px-3 py-4 font-medium">
-                  {user.name}
-                  {user.id === currentUserId && (
-                    <span className="ml-2 text-muted-foreground">(you)</span>
-                  )}
+                  <EditableName
+                    name={user.name}
+                    editable={canRenameUser(currentUserId, user)}
+                    isCurrentUser={user.id === currentUserId}
+                    disabled={pending}
+                    onSave={(name, onSuccess) =>
+                      perform(() => renameUser(user.id, name), onSuccess)
+                    }
+                  />
                 </td>
                 <td className="px-3 py-4">{user.email}</td>
-                <td className="px-3 py-4">
+                <td className="px-3 py-4 whitespace-nowrap">
                   {user.access && Object.hasOwn(accessLabels, user.access)
                     ? accessLabels[user.access as keyof typeof accessLabels]
                     : "No access"}
@@ -170,7 +182,7 @@ export default function UsersTable({
                   {user.pending ? "Awaiting password" : "Active"}
                 </td>
                 <td className="px-3 py-4">
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex gap-2">
                     {user.pending && (
                       <Button
                         type="button"

@@ -22,6 +22,7 @@ Paths below are relative to the repository root. This app uses Better Auth plus 
 - Status values are `admin`, `proposal` (Proposal manager), and `guest`. `lib/user-management/validation.ts` `accessLabels` is the single list the invite form and users table read. Roles come from the current database profile, never client fields or a cached browser session.
 - `requireUser` authenticates a request; it does not authorize admin access. Check sensitive reads and every mutation server-side. Settings currently redirects non-admins before rendering its controls.
 - User-management mutations share advisory lock `(4604748, 4)` and recheck the actor after acquiring it. Preserve transaction boundaries for login, profile, and token writes. Account and session foreign keys cascade on login deletion.
+- Admins rename themselves, guests, and proposal managers, never other admins (`canRenameUser`). Proposals keep the saved name.
 - Removal blocks self-removal and last-admin removal, deletes outstanding reset tokens, and preserves proposals, documents, and attribution. Cookie caching is disabled; avoid introducing stale authorization or session caches.
 
 ## Invitation contract

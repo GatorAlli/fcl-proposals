@@ -171,6 +171,27 @@ test(
         body: { email: invitation.email, password: "Test password 123" },
       });
       assert.ok(signedIn.token);
+      // Renaming: self, guests and managers only; proposals keep the saved name.
+      const rename = (actorId: string, id: string, name: string) =>
+        changeManagedUser(actorId, { kind: "rename", id, name });
+      const otherAdminId = randomUUID();
+      await client`insert into better_auth.user (id, name, email) values (${otherAdminId}, 'Other', 'other@example.com')`;
+      await client`insert into users (name, email, status) values ('Other', 'other@example.com', 'admin')`;
+      await assert.rejects(rename(guestId, guestId, "No"), /Only admins/);
+      await assert.rejects(rename(adminId, otherAdminId, "No"), /only rename/);
+      await assert.rejects(rename(adminId, guestId, "  "), /200 characters/);
+      await rename(adminId, adminId, "Renamed Admin");
+      await rename(adminId, guestId, "Renamed Guest");
+      await rename(adminId, manager.id, "  Renamed Manager ");
+      for (const [id, name] of [
+        [adminId, "Renamed Admin"],
+        [guestId, "Renamed Guest"],
+        [manager.id, "Renamed Manager"],
+      ]) {
+        const rows =
+          await client`select u.name, p.name as profile from better_auth.user u join users p on p.email = u.email where u.id = ${id}`;
+        assert.deepEqual([rows[0].name, rows[0].profile], [name, name]);
+      }
       await client`insert into proposals ("referenceNumber", "createdBy", "createdDate", "projectName", "clientName", "usdToBdtRate", "sgdToBdtRate", "eurToBdtRate", "gbpToBdtRate") values ('KEEP-001', 'New Manager', '2026-01-01', 'Kept project', 'Kept client', 125, 96.15, 150, 175)`;
       await assert.rejects(
         changeManagedUser(guestId, { kind: "remove", id: manager.id }),
@@ -197,8 +218,8 @@ test(
       assert.equal(
         (
           await client`select * from proposals where "referenceNumber" = 'KEEP-001'`
-        ).length,
-        1,
+        )[0].createdBy,
+        "New Manager",
       );
       await assert.rejects(
         auth.api.signInEmail({

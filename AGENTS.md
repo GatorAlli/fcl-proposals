@@ -108,11 +108,12 @@ Paths above are relative to this repository. Read the relevant source files; ski
 │   │   │   ├── actions.ts                   # Server actions: createProposal/updateProposal
 │   │   │   └── page.tsx                     # New-proposal route
 │   │   ├── settings/
+│   │   │   ├── EditableName.tsx            # Inline username editor in the users table
 │   │   │   ├── SettingsLists.tsx            # Client/system catalog editor UI
 │   │   │   ├── UsersTable.tsx               # User management table UI
 │   │   │   ├── actions.ts                   # Server action: saveDatalist (clients/systems, admin only)
 │   │   │   ├── page.tsx                     # Settings route, admin-only redirect
-│   │   │   └── user-actions.ts              # Server actions: invite/edit/remove users
+│   │   │   └── user-actions.ts              # Server actions: invite/rename/remove users
 │   │   └── summary/
 │   │       ├── TableBody.tsx                # All-fields proposal table and per-status BDT totals
 │   │       └── page.tsx                     # Summary route

@@ -8,7 +8,13 @@ import { authOptions } from "@/lib/betterAuth/auth-options";
 import { db } from "@/lib/drizzle/drizzle-index";
 import * as authSchema from "@/lib/drizzle/auth-schema";
 import { users } from "@/lib/drizzle/schema";
-import { readInvitation, readUserId, type ManagedUser } from "./validation";
+import {
+  canRenameUser,
+  readInvitation,
+  readUserId,
+  readUsername,
+  type ManagedUser,
+} from "./validation";
 import { requireInvitationEmailConfig } from "./email";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -72,7 +78,8 @@ export async function changeManagedUser(
   actorId: string,
   operation:
     | { kind: "invite"; input: unknown }
-    | { kind: "resend" | "remove"; id: unknown },
+    | { kind: "resend" | "remove"; id: unknown }
+    | { kind: "rename"; id: unknown; name: unknown },
 ) {
   return db.transaction(async (transaction) => {
     await transaction.execute(sql`select pg_advisory_xact_lock(4604748, 4)`);
@@ -125,6 +132,36 @@ export async function changeManagedUser(
         .where(
           sql`lower(trim(${users.email})) = ${target.email.toLowerCase()}`,
         );
+      return null;
+    }
+
+    if (operation.kind === "rename") {
+      const id = readUserId(operation.id);
+      const name = readUsername(operation.name);
+      const [target] = await transaction
+        .select()
+        .from(authSchema.user)
+        .where(eq(authSchema.user.id, id));
+      if (!target) throw new UserManagementError("This user no longer exists.");
+      const matchesEmail = sql`lower(trim(${users.email})) = ${target.email.toLowerCase()}`;
+      const profiles = await transaction
+        .select({ status: users.status })
+        .from(users)
+        .where(matchesEmail);
+      if (profiles.length > 1)
+        throw new UserManagementError(
+          "Duplicate profiles exist for this email. Resolve them before renaming this user.",
+        );
+      if (!canRenameUser(actorId, { id, access: profiles[0]?.status }))
+        throw new UserManagementError(
+          "You can only rename yourself, guests and proposal managers.",
+        );
+      // Proposals keep the name they were saved with.
+      await transaction
+        .update(authSchema.user)
+        .set({ name })
+        .where(eq(authSchema.user.id, id));
+      await transaction.update(users).set({ name }).where(matchesEmail);
       return null;
     }
 

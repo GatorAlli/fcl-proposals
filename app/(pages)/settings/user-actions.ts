@@ -7,7 +7,11 @@ import {
   UserManagementError,
 } from "@/lib/user-management/service";
 import { sendInvitationEmail } from "@/lib/user-management/email";
-import { readInvitation, readUserId } from "@/lib/user-management/validation";
+import {
+  readInvitation,
+  readUserId,
+  readUsername,
+} from "@/lib/user-management/validation";
 
 async function run(operation: Parameters<typeof changeManagedUser>[1]) {
   const actor = await requireUser();
@@ -39,7 +43,9 @@ async function run(operation: Parameters<typeof changeManagedUser>[1]) {
     ok: true,
     message: invitation
       ? "Invitation sent. The user can create their password from the email."
-      : "User removed. Their active sessions have been revoked.",
+      : operation.kind === "rename"
+        ? "Username updated."
+        : "User removed. Their active sessions have been revoked.",
   };
 }
 
@@ -71,4 +77,17 @@ export async function removeUser(id: unknown) {
     return { ok: false, message: "Invalid user." };
   }
   return run({ kind: "remove", id });
+}
+
+export async function renameUser(id: unknown, name: unknown) {
+  try {
+    readUserId(id);
+    readUsername(name);
+  } catch (error) {
+    return {
+      ok: false,
+      message: error instanceof Error ? error.message : "Invalid user details.",
+    };
+  }
+  return run({ kind: "rename", id, name });
 }

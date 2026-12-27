@@ -13,13 +13,30 @@ export type ManagedUser = {
   pending: boolean;
 };
 
+export function readUsername(value: unknown): string {
+  if (typeof value !== "string" || !value.trim() || value.trim().length > 200) {
+    throw new Error("Enter a username of at most 200 characters.");
+  }
+  return value.trim();
+}
+
+// Admins rename themselves, guests and proposal managers, never other admins.
+export function canRenameUser(
+  actorId: string,
+  target: { id: string; access: string | null | undefined },
+) {
+  return (
+    target.id === actorId ||
+    target.access === "guest" ||
+    target.access === "proposal"
+  );
+}
+
 export function readInvitation(input: unknown) {
   if (!input || typeof input !== "object")
     throw new Error("Enter the user details.");
   const { name, email, access } = input as Record<string, unknown>;
-  if (typeof name !== "string" || !name.trim() || name.trim().length > 200) {
-    throw new Error("Enter a username of at most 200 characters.");
-  }
+  const username = readUsername(name);
   if (
     typeof email !== "string" ||
     email.trim().length > 254 ||
@@ -31,7 +48,7 @@ export function readInvitation(input: unknown) {
     throw new Error("Choose Admin, Proposal manager, or Guest access.");
   }
   return {
-    name: name.trim(),
+    name: username,
     email: email.trim().toLowerCase(),
     access: access as UserAccess,
   };
