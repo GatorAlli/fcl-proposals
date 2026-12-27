@@ -98,6 +98,7 @@ Paths above are relative to this repository. Read the relevant source files; ski
 │   │   ├── home/
 │   │   │   ├── TableBody.tsx                # Proposals list table, year filter, revoke-access checkboxes
 │   │   │   ├── actions.ts                   # Server action: saveProposalManagerAccess (admin only)
+│   │   │   ├── loading.tsx                  # Home loading placeholder
 │   │   │   └── page.tsx                     # Proposals list page
 │   │   ├── layout.tsx                       # Requires a session, mounts the idle-session monitor
 │   │   ├── proposal_form/
@@ -106,16 +107,19 @@ Paths above are relative to this repository. Read the relevant source files; ski
 │   │   │   ├── PageBody.tsx                 # Proposal form state, BDT preview, save orchestration
 │   │   │   ├── ProposalDocuments.tsx        # Proposal document list/upload UI
 │   │   │   ├── actions.ts                   # Server actions: createProposal/updateProposal
+│   │   │   ├── loading.tsx                  # Loading placeholder for new and saved proposals
 │   │   │   └── page.tsx                     # New-proposal route
 │   │   ├── settings/
 │   │   │   ├── EditableName.tsx            # Inline username editor in the users table
 │   │   │   ├── SettingsLists.tsx            # Client/system catalog editor UI
 │   │   │   ├── UsersTable.tsx               # User management table UI
 │   │   │   ├── actions.ts                   # Server action: saveDatalist (clients/systems, admin only)
+│   │   │   ├── loading.tsx                  # Settings loading placeholder
 │   │   │   ├── page.tsx                     # Settings route, admin-only redirect
 │   │   │   └── user-actions.ts              # Server actions: invite/rename/remove users
 │   │   └── summary/
 │   │       ├── TableBody.tsx                # All-fields proposal table and per-status BDT totals
+│   │       ├── loading.tsx                  # Summary loading placeholder
 │   │       └── page.tsx                     # Summary route
 │   ├── api/
 │   │   ├── auth/[...all]/route.ts           # Better Auth catch-all handler
@@ -140,6 +144,7 @@ Paths above are relative to this repository. Read the relevant source files; ski
 │   │   ├── select.tsx                       # Select
 │   │   └── textarea.tsx                     # Textarea
 │   └── view/
+│       ├── loading/TableSkeleton.tsx        # Placeholder table frame used by Home and Summary loading screens
 │       ├── navbar/navbar.tsx                # Top navigation bar
 │       ├── project-status-badge.tsx         # Colour-coded project status badge
 │       └── year-select.tsx                  # Year filter used by Home and Summary
