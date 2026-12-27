@@ -26,16 +26,16 @@ export function proposalsInYear<T extends Pick<Proposal, "referenceNumber">>(
 }
 
 export type StatusTotal = {
-  status: ProjectStatus | "All";
+  status: ProjectStatus;
   count: number;
   totalBdt: string;
 };
 
-// One entry per status, then a grand total. Blank values add nothing.
+// One entry per status. Blank values add nothing.
 export function statusTotals(
   rows: Pick<Proposal, "projectStatus" | "valueBdt">[],
 ): StatusTotal[] {
-  const byStatus = projectStatuses.map((status) => {
+  return projectStatuses.map((status) => {
     const matching = rows.filter((row) => row.projectStatus === status);
     return {
       status,
@@ -43,14 +43,6 @@ export function statusTotals(
       totalBdt: sumMoneyAmounts(matching.map((row) => row.valueBdt)),
     };
   });
-  return [
-    ...byStatus,
-    {
-      status: "All",
-      count: rows.length,
-      totalBdt: sumMoneyAmounts(rows.map((row) => row.valueBdt)),
-    },
-  ];
 }
 
 // Summary value columns, in spreadsheet order, with their header labels.

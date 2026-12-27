@@ -134,7 +134,10 @@ export default function TableBody({
                     {e.referenceNumber}
                   </td>
                   <td className={cellStyling}>
-                    <ProjectStatusBadge status={e.projectStatus} />
+                    <ProjectStatusBadge
+                      status={e.projectStatus}
+                      otherText={e.projectStatusOther}
+                    />
                   </td>
                   <td className={cellStyling}>{e.endUser}</td>
                   <td className={cellStyling}>{e.projectName}</td>

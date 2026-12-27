@@ -50,8 +50,17 @@ export function readProposalValues(
   if (!isProjectStatus(projectStatus)) {
     return {
       ok: false,
-      message: "Choose Current, Secured or Lost for Project Status.",
+      message: "Choose Current, Secured, Lost or Others for Project Status.",
     };
+  }
+
+  // The text belongs to "Others" only; any other status clears it.
+  const projectStatusOther =
+    projectStatus === "Others"
+      ? readText(formData, "projectStatusOther")
+      : null;
+  if (projectStatusOther === "") {
+    return { ok: false, message: "Enter the Project Status for Others." };
   }
 
   // Blank rates fall back to the defaults, matching the prefilled form.
@@ -119,6 +128,7 @@ export function readProposalValues(
     valueBdt,
     ...rates,
     projectStatus,
+    projectStatusOther,
     finalizationDate: finalizationDate || null,
     proposalNotes: readText(formData, "proposalNotes") || null,
   };

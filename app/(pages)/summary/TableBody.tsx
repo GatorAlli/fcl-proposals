@@ -71,7 +71,12 @@ const trailingColumns: Column[] = [
   },
   {
     heading: "STATUS",
-    cell: (p) => <ProjectStatusBadge status={p.projectStatus} />,
+    cell: (p) => (
+      <ProjectStatusBadge
+        status={p.projectStatus}
+        otherText={p.projectStatusOther}
+      />
+    ),
   },
   {
     heading: "FINALIZATION DATE",
@@ -265,9 +270,7 @@ export default function TableBody({
                 key={status}
                 className="flex shrink-0 items-center gap-2 px-4"
               >
-                <span className="font-semibold">
-                  {status === "All" ? "Total" : status}
-                </span>
+                <span className="font-semibold">{status}</span>
                 <span className="text-muted-foreground">({count})</span>
                 <span className="tabular-nums">
                   {formatMoney(totalBdt)} BDT

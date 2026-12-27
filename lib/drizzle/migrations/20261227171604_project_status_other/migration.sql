@@ -1,0 +1,3 @@
+ALTER TABLE "proposals" ADD COLUMN "projectStatusOther" varchar;--> statement-breakpoint
+ALTER TABLE "proposals" ADD CONSTRAINT "proposals_project_status_other_check" CHECK (("projectStatus" = 'Others') = ("projectStatusOther" is not null));--> statement-breakpoint
+ALTER TABLE "proposals" DROP CONSTRAINT "proposals_project_status_check", ADD CONSTRAINT "proposals_project_status_check" CHECK ("projectStatus" in ('Current', 'Secured', 'Lost', 'Others'));

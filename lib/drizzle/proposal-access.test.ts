@@ -76,6 +76,14 @@ test("Project Name, Client Name and Project Status are required", () => {
   assert.equal(result.values.projectName, "Project");
   assert.equal(result.values.clientName, "Client");
   assert.equal(result.values.projectStatus, "Secured");
+  assert.equal(result.values.projectStatusOther, null);
+
+  form.set("projectStatus", "Others");
+  assert.equal(readProposalValues(form, "tester").ok, false);
+  form.set("projectStatusOther", " On hold ");
+  const other = readProposalValues(form, "tester");
+  assert.ok(other.ok);
+  assert.equal(other.values.projectStatusOther, "On hold");
 });
 
 test("optional fields are trimmed, and blanks are saved as null", () => {

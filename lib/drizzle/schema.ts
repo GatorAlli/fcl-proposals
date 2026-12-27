@@ -38,6 +38,8 @@ export const proposals = p.pgTable.withRLS(
       .$type<ProjectStatus>()
       .notNull()
       .default("Current"),
+    // Set only when projectStatus is "Others".
+    projectStatusOther: p.varchar(),
     finalizationDate: p.date(),
     proposalNotes: p.text(),
   },
@@ -45,7 +47,11 @@ export const proposals = p.pgTable.withRLS(
     // The database rejects values the application would never save.
     p.check(
       "proposals_project_status_check",
-      sql`${table.projectStatus} in ('Current', 'Secured', 'Lost')`,
+      sql`${table.projectStatus} in ('Current', 'Secured', 'Lost', 'Others')`,
+    ),
+    p.check(
+      "proposals_project_status_other_check",
+      sql`(${table.projectStatus} = 'Others') = (${table.projectStatusOther} is not null)`,
     ),
     p.check(
       "proposals_value_currency_check",

@@ -45,18 +45,14 @@ test("selectable years run from the first year to the current year", () => {
   assert.deepEqual(selectableYears(2020), [2024]);
 });
 
-test("status totals count every proposal and add exact BDT cents", () => {
+test("status totals count each status and add exact BDT cents", () => {
   assert.deepEqual(statusTotals(proposalsInYear(rows, "2026")), [
     { status: "Current", count: 2, totalBdt: "12500.00" },
     { status: "Secured", count: 0, totalBdt: "0.00" },
     { status: "Lost", count: 1, totalBdt: "0.10" },
-    { status: "All", count: 3, totalBdt: "12500.10" },
+    { status: "Others", count: 0, totalBdt: "0.00" },
   ]);
-  assert.deepEqual(statusTotals([]).at(-1), {
-    status: "All",
-    count: 0,
-    totalBdt: "0.00",
-  });
+  assert.equal(statusTotals([]).length, 4);
 });
 
 test("currencyTotalsByProposal sums each proposal's lines per currency", () => {

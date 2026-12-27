@@ -140,7 +140,7 @@ Paths above are relative to this repository. Read the relevant source files; ski
 │   │   └── textarea.tsx                     # Textarea
 │   └── view/
 │       ├── navbar/navbar.tsx                # Top navigation bar
-│       ├── project-status-badge.tsx         # Colour-coded Current/Secured/Lost badge
+│       ├── project-status-badge.tsx         # Colour-coded project status badge
 │       └── year-select.tsx                  # Year filter used by Home and Summary
 ├── docker/postgres/
 │   ├── init.sql                             # Local dev role/database bootstrap
@@ -180,9 +180,9 @@ Paths above are relative to this repository. Read the relevant source files; ski
 │   │   ├── currency.ts                      # Currencies, "1 unit = X BDT" rates, exact to/from-BDT conversion
 │   │   ├── datalist-values.ts               # Validation for Settings client/system lists
 │   │   ├── drizzle-index.ts                 # Drizzle db client instance
-│   │   ├── migrations/                      # Drizzle-generated SQL migrations + snapshots (initial_proposals, bdt_exchange_rates, proposal_value_lines)
+│   │   ├── migrations/                      # Drizzle-generated SQL migrations + snapshots (initial_proposals, bdt_exchange_rates, proposal_value_lines, project_status_other)
 │   │   ├── next-proposal-reference.ts       # FCL/Quote/YYYY/NNN allocation inside a transaction (advisory lock)
-│   │   ├── project-status.ts                # Current/Secured/Lost status values and guard
+│   │   ├── project-status.ts                # Current/Secured/Lost/Others status values, guard and display label
 │   │   ├── proposal-access.test.ts          # Tests for canEditProposal and proposal form validation
 │   │   ├── proposal-access.ts               # Role/proposal-manager-access edit-permission check
 │   │   ├── proposal-datalists.ts            # Server loader for Settings suggestion lists
@@ -227,7 +227,7 @@ Paths above are relative to this repository. Read the relevant source files; ski
 ## Architecture notes
 
 - **Auth model**: Better Auth (`better_auth.*` tables) owns login/session identity; `public.users` owns the application profile (name, role). The two link by email, not a foreign key — see the `felix-user-access` skill. Roles (`admin`, `proposal`, `guest`) are always read from the current database profile, never from the client or a cached session.
-- **Proposals**: money is stored as decimal strings with exact scaled-integer arithmetic (no floats). A proposal has multiple value lines (`proposal_values`: description, amount, currency, server-computed BDT); `proposals.valueBdt` is their total; each proposal saves its own "1 unit = X BDT" rates. References are `FCL/Quote/YYYY/NNN`; status is Current/Secured/Lost. See the `felix-proposals` skill.
+- **Proposals**: money is stored as decimal strings with exact scaled-integer arithmetic (no floats). A proposal has multiple value lines (`proposal_values`: description, amount, currency, server-computed BDT); `proposals.valueBdt` is their total; each proposal saves its own "1 unit = X BDT" rates. References are `FCL/Quote/YYYY/NNN`; status is Current/Secured/Lost/Others (with free text). See the `felix-proposals` skill.
 - **Documents**: metadata lives in Postgres (`proposal_documents`); bytes live on the local filesystem under `.local/documents/proposals/<proposalId>/<uuid>`, outside `public/`. Uploads/downloads stream through Node.js API routes, not Server Actions, with private/no-store/attachment headers. See the `felix-proposal-documents` skill.
 - **Database**: Drizzle ORM against Postgres. Migrations are generated pairs (`migration.sql` + `snapshot.json`) under `lib/drizzle/migrations/`; schema lives in `lib/drizzle/schema.ts` (app tables) and `lib/drizzle/auth-schema.ts` (Better Auth tables).
 - **Production deployment**: In cPanel Git Version Control, use **Felix Proposals Production** (`~/repositories/fcl-proposals-cpanel`) on `main`. Click **Update from Remote**, then **Deploy HEAD Commit**. The detached production worktree at `~/apps/fcl-proposals` still uses `~/repositories/fcl-proposals` as its Git common directory. Keep both repositories.

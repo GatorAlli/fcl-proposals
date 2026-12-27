@@ -53,9 +53,11 @@ CREATE TABLE "proposals" (
 	"eurToBdtRate" numeric(18,2) NOT NULL,
 	"gbpToBdtRate" numeric(18,2) NOT NULL,
 	"projectStatus" varchar DEFAULT 'Current' NOT NULL,
+	"projectStatusOther" varchar,
 	"finalizationDate" date,
 	"proposalNotes" text,
-	CONSTRAINT "proposals_project_status_check" CHECK ("projectStatus" in ('Current', 'Secured', 'Lost')),
+	CONSTRAINT "proposals_project_status_check" CHECK ("projectStatus" in ('Current', 'Secured', 'Lost', 'Others')),
+	CONSTRAINT "proposals_project_status_other_check" CHECK (("projectStatus" = 'Others') = ("projectStatusOther" is not null)),
 	CONSTRAINT "proposals_value_currency_check" CHECK ("valueCurrency" in ('USD', 'SGD', 'EUR', 'GBP', 'BDT'))
 );
 

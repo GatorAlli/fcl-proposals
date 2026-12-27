@@ -44,6 +44,7 @@ import {
   DEFAULT_PROJECT_STATUS,
   isProjectStatus,
   projectStatuses,
+  projectStatusLabel,
   type ProjectStatus,
 } from "@/lib/drizzle/project-status";
 import {
@@ -218,6 +219,7 @@ export default function PageBody({
   const [projectStatus, setProjectStatus] = useState<ProjectStatus>(
     DEFAULT_PROJECT_STATUS,
   );
+  const [projectStatusOther, setProjectStatusOther] = useState("");
   const [finalizationDate, setFinalizationDate] = useState("");
   const [proposalNotes, setProposalNotes] = useState("");
   const [rates, setRates] = useState<ExchangeRates>({
@@ -262,6 +264,8 @@ export default function PageBody({
         line.currency,
       ]),
     projectStatus,
+    projectStatusOther:
+      projectStatus === "Others" ? projectStatusOther.trim() : "",
     finalizationDate,
     proposalNotes: proposalNotes.trim(),
     rates: Object.fromEntries(
@@ -295,6 +299,7 @@ export default function PageBody({
     setSystem(proposalDetails.system ?? "");
     setValueLines(loadedValueLines(initialValueLines));
     setProjectStatus(proposalDetails.projectStatus);
+    setProjectStatusOther(proposalDetails.projectStatusOther ?? "");
     setFinalizationDate(proposalDetails.finalizationDate ?? "");
     setProposalNotes(proposalDetails.proposalNotes ?? "");
     setRates(ratesFrom(proposalDetails));
@@ -611,23 +616,42 @@ export default function PageBody({
                     >
                       Project Status
                     </Label>
-                    <Select
-                      value={projectStatus}
-                      onValueChange={(status) => {
-                        if (isProjectStatus(status)) setProjectStatus(status);
-                      }}
+                    <div
+                      className={cn(
+                        projectStatus === "Others" && "grid grid-cols-2 gap-2",
+                      )}
                     >
-                      <SelectTrigger id="projectStatus">
-                        <SelectValue>{projectStatus}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {projectStatuses.map((status) => (
-                          <SelectItem key={status} value={status}>
-                            {status}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      <Select
+                        value={projectStatus}
+                        onValueChange={(status) => {
+                          if (isProjectStatus(status)) setProjectStatus(status);
+                        }}
+                      >
+                        <SelectTrigger id="projectStatus">
+                          <SelectValue>{projectStatus}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {projectStatuses.map((status) => (
+                            <SelectItem key={status} value={status}>
+                              {status}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {projectStatus === "Others" && (
+                        <Input
+                          className={cn(inputStyling, "h-10")}
+                          name="projectStatusOther"
+                          aria-label="Other project status"
+                          placeholder="Project status"
+                          required
+                          value={projectStatusOther}
+                          onChange={(e) =>
+                            setProjectStatusOther(e.target.value)
+                          }
+                        />
+                      )}
+                    </div>
                     <input
                       type="hidden"
                       name="projectStatus"
@@ -708,7 +732,8 @@ export default function PageBody({
                 <div className={sectionStyling}>
                   <h2 className={sectionHeadingStyling}>Status</h2>
                   <p className={readOnlyTextStyling}>
-                    <strong>Project Status:</strong> {projectStatus}
+                    <strong>Project Status:</strong>{" "}
+                    {projectStatusLabel(projectStatus, projectStatusOther)}
                   </p>
                   {finalizationDate && (
                     <p className={readOnlyTextStyling}>
