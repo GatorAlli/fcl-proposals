@@ -148,6 +148,57 @@ function StatusTotalsBar({
   );
 }
 
+// Admin only: status totals with and without hidden projects.
+function HiddenTotalsTable({
+  rows,
+}: {
+  rows: { label: string; totals: StatusTotal[] }[];
+}) {
+  return (
+    <div
+      className="mt-3 w-max max-w-full shrink-0 [scrollbar-width:thin] overflow-x-auto rounded-lg border border-input bg-white focus-visible:outline-2 focus-visible:outline-ring"
+      role="region"
+      aria-label="Proposal totals in BDT with and without hidden projects, admin only"
+      tabIndex={0}
+    >
+      <table className="border-collapse text-left text-sm whitespace-nowrap">
+        <thead>
+          <tr className="border-b border-border">
+            <td />
+            {rows[0].totals.map(({ status }) => (
+              <th
+                className="border-l border-border px-4 py-2 font-semibold"
+                key={status}
+                scope="col"
+              >
+                {status}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map(({ label, totals }) => (
+            <tr key={label}>
+              <th className="px-4 py-2 font-semibold" scope="row">
+                {label}
+              </th>
+              {totals.map(({ status, count, totalBdt }) => (
+                <td
+                  className="border-l border-border px-4 py-2 tabular-nums"
+                  key={status}
+                >
+                  <span className="mr-2 text-muted-foreground">({count})</span>
+                  {formatMoney(totalBdt)} BDT
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function TableBody({
   proposals,
   currentYear,
@@ -324,20 +375,15 @@ export default function TableBody({
           </div>
         </div>
         {hasHidden && (
-          <div className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 pt-3">
-            <span className="text-sm font-semibold">
-              Without hidden projects
-            </span>
-            <StatusTotalsBar
-              totals={totals}
-              label="Proposal totals in BDT without hidden projects"
-            />
-            <span className="text-sm font-semibold">With hidden projects</span>
-            <StatusTotalsBar
-              totals={statusTotals(visibleProposals)}
-              label="Proposal totals in BDT with hidden projects, admin only"
-            />
-          </div>
+          <HiddenTotalsTable
+            rows={[
+              { label: "Without hidden projects", totals },
+              {
+                label: "With hidden projects",
+                totals: statusTotals(visibleProposals),
+              },
+            ]}
+          />
         )}
       </div>
       <section aria-labelledby="user-report-title" className="mt-4">
