@@ -100,7 +100,7 @@ function ProposalNoteButton({
   return (
     <Button
       type="button"
-      size="sm"
+      size="xs"
       className="cursor-pointer"
       aria-label={`Read proposal notes for ${referenceNumber}`}
       aria-haspopup="dialog"
@@ -149,7 +149,7 @@ export default function TableBody({
     "px-4 py-2 text-left text-[13px] font-bold text-black uppercase whitespace-nowrap bg-white border-b border-r border-gray-200",
   );
   const cellStyling = clsx(
-    "px-4 py-2 text-sm text-black whitespace-nowrap border-b border-r border-gray-200 group-hover:bg-gray-50 transition-colors",
+    "h-12 px-4 py-2 text-sm text-black whitespace-nowrap border-b border-r border-gray-200 group-hover:bg-gray-50 transition-colors",
   );
 
   // Render the year selector, scrollable table and compact status totals.
