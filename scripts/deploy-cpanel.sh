@@ -2,6 +2,12 @@
 set -euo pipefail
 umask 077
 
+# The Namecheap scheduler can start with an empty environment.
+if [[ -z ${HOME:-} ]]; then
+  export HOME="$(getent passwd "$(id -u)" | cut -d: -f6)"
+fi
+test -d "$HOME"
+
 app_root="$HOME/apps/fcl-proposals"
 deploy_root="$app_root/.cpanel-deploy"
 recipient="$HOME/.felix-admin-release/recipient"
