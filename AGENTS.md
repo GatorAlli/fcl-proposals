@@ -210,8 +210,12 @@ Paths above are relative to this repository. Read the relevant source files; ski
 ├── public/                                   # Static assets (logo, default Next.js icons)
 ├── scripts/                                 # CLI and production deployment scripts
 │   ├── create-user.ts                       # CLI: provision an initial admin user directly
-│   └── deploy-cpanel.sh                     # Build, migrate and restart the private Namecheap app worktree
-├── .cpanel.yml                             # cPanel Git Version Control deployment task
+│   ├── deploy-cpanel.sh                     # Fetch, migrate and activate the Namecheap release
+│   └── migrate-cpanel.cjs                   # Apply existing Drizzle migrations from the release
+├── .cpanel.yml                             # Manually deploy a prebuilt Namecheap release
+├── .github/
+│   └── workflows/
+│       └── build-cpanel.yml                 # Build and publish the encrypted Namecheap runtime
 ├── .gitignore                             # Git ignore rules (includes /.local/ document uploads)
 ├── .prettierignore                          # Paths Prettier skips
 ├── .prettierrc                              # Prettier config (Tailwind plugin, tailwindFunctions)
@@ -238,7 +242,7 @@ Paths above are relative to this repository. Read the relevant source files; ski
 - **Proposals**: money is stored as decimal strings with exact scaled-integer arithmetic (no floats). A proposal has multiple value lines (`proposal_values`: description, amount, currency, server-computed BDT); `proposals.valueBdt` is their total; each proposal saves its own "1 unit = X BDT" rates. References are `FCL/Quote/YYYY/NNN`; status is Current/Secured/Lost/Others (with free text). Revoked-access proposals are visible to admins only. See the `felix-proposals` skill.
 - **Documents**: metadata lives in Postgres (`proposal_documents`); bytes live on the local filesystem under `.local/documents/proposals/<proposalId>/<uuid>`, outside `public/`. Uploads/downloads stream through Node.js API routes, not Server Actions, with private/no-store/attachment headers. See the `felix-proposal-documents` skill.
 - **Database**: Drizzle ORM against Postgres. Migrations are generated pairs (`migration.sql` + `snapshot.json`) under `lib/drizzle/migrations/`; schema lives in `lib/drizzle/schema.ts` (app tables) and `lib/drizzle/auth-schema.ts` (Better Auth tables).
-- **Production deployment**: In cPanel Git Version Control, use **Felix Proposals Production** (`~/repositories/fcl-proposals-cpanel`) on `main`. Click **Update from Remote**, then **Deploy HEAD Commit**. The detached production worktree at `~/apps/fcl-proposals` still uses `~/repositories/fcl-proposals` as its Git common directory. Keep both repositories.
+- **Production deployment**: GitHub Actions → **Build for Namecheap** runs on pushes to `main` and supports manual runs. Namecheap checks every five minutes and installs the encrypted standalone artifact for the current `main` commit. Use **Update from Remote → Deploy HEAD Commit** in cPanel to deploy a published build immediately. The installer runs Drizzle migrations before activating the release. Keep `~/repositories/fcl-proposals` while the legacy worktree depends on it.
 - **Styling**: Tailwind CSS v4, CSS-first config via `app/globals.css`, with `cn`/`cva` for conditional classes (see `components/ui/`).
 
 <!-- BEGIN:nextjs-agent-rules -->
